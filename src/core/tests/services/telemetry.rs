@@ -47,6 +47,22 @@ fn averages_timing() {
 }
 
 #[test]
+fn averages_the_mob_scan_time_over_the_timed_frames() {
+    let mut telemetry = Telemetry::new(true, BUDGET);
+    telemetry.frame(0.0, 0);
+    telemetry.mob_timing(100.0);
+    telemetry.timing(10.0, 1.0);
+    telemetry.mob_timing(300.0);
+    telemetry.timing(30.0, 3.0);
+    telemetry.frame(2.0, 0);
+
+    let report = telemetry.take_report(2.0).expect("a report after two seconds");
+
+    assert!((report.mob_us_avg - 200.0).abs() < 1e-3);
+    assert!((report.sample_us_avg - 20.0).abs() < 1e-3);
+}
+
+#[test]
 fn reports_memory_against_the_budget() {
     let mut telemetry = Telemetry::new(true, BUDGET);
     telemetry.memory(4096);

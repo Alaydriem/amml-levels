@@ -1,6 +1,7 @@
 use crate::config::LevelsConfig;
 use crate::services::{
-    DrawListBuilder, InfoPanel, LabelGrid, LabelMeshBuilder, LightClassifier, ScanPlanner, Telemetry, WorldMarkers,
+    DrawListBuilder, InfoPanel, LabelGrid, LabelMeshBuilder, LightClassifier, MobView, ScanPlanner, Telemetry,
+    WorldMarkers,
 };
 use crate::structs::draw::LabelStamp;
 use crate::structs::frame::{ColumnRequest, FrameStatus};
@@ -30,6 +31,7 @@ pub struct LevelsController {
     mesh: LabelMeshBuilder,
     markers: WorldMarkers,
     info: InfoPanel,
+    mobs: MobView,
     is_lease_hidden: bool,
     telemetry: Telemetry,
     // the buffers core allocates once in new()
@@ -52,6 +54,7 @@ impl LevelsController {
         let config = config.sanitized();
         let planner = ScanPlanner::new(&config.scan);
         let info = InfoPanel::new(&config.info, config.light, &config.label);
+        let mobs = MobView::new(&config.mobs);
         let grid = LabelGrid::new(config.scan.radius);
         let builder = DrawListBuilder::new(&config.scan, config.label, LightClassifier::new(config.light));
         let mesh = LabelMeshBuilder::new(builder.max_labels());
@@ -61,7 +64,8 @@ impl LevelsController {
             + builder.resident_bytes()
             + mesh.resident_bytes()
             + markers.resident_bytes()
-            + info.resident_bytes();
+            + info.resident_bytes()
+            + mobs.resident_bytes();
         let budget_bytes = config.memory_budget_mb as u64 * BYTES_PER_MB;
         let mut telemetry = Telemetry::new(config.telemetry, budget_bytes);
         telemetry.memory(core_bytes);
@@ -75,6 +79,7 @@ impl LevelsController {
             mesh,
             markers,
             info,
+            mobs,
             is_lease_hidden: false,
             telemetry,
             core_bytes,
@@ -101,6 +106,7 @@ impl LevelsController {
             ManagerSignal::Disabled => {
                 self.is_lease_hidden = false;
                 self.info.signal(signal);
+                self.mobs.signal(signal);
                 if self.is_on {
                     curia::info!("overlay stopped by the mod manager", { reason: format!("{signal:?}") });
                     self.set_on(false);
@@ -111,8 +117,15 @@ impl LevelsController {
                     self.info.signal(signal);
                 }
             }
-            ManagerSignal::InfoReleased | ManagerSignal::HudLeaseLost | ManagerSignal::HudLeaseRestored => {
+            ManagerSignal::MobsPressed => {
+                if self.is_in_world() {
+                    self.mobs.signal(signal);
+                }
+            }
+            ManagerSignal::InfoReleased => self.info.signal(signal),
+            ManagerSignal::HudLeaseLost | ManagerSignal::HudLeaseRestored => {
                 self.info.signal(signal);
+                self.mobs.signal(signal);
             }
             ManagerSignal::BordersPressed
             | ManagerSignal::SphereDropPressed
@@ -168,6 +181,14 @@ impl LevelsController {
         &mut self.info
     }
 
+    pub fn mobs(&self) -> &MobView {
+        &self.mobs
+    }
+
+    pub fn mobs_mut(&mut self) -> &mut MobView {
+        &mut self.mobs
+    }
+
     pub fn is_lease_hidden(&self) -> bool {
         self.is_lease_hidden
     }
@@ -189,6 +210,7 @@ impl LevelsController {
         self.style_revision += 1;
         self.telemetry.set_enabled(config.telemetry);
         self.markers.apply_config(config.borders, config.spheres);
+        self.mobs.apply_config(&config.mobs);
     }
 
     // the graphics mode the host renders with. Under Vibrant Visuals translucent area builds up over frames, so the
@@ -214,6 +236,7 @@ impl LevelsController {
             }
         };
         self.markers.frame(&status);
+        self.mobs.frame(&status);
         Self::record_world(&self.markers, &mut self.telemetry);
         self.telemetry.frame(status.time_seconds, requests.len());
         if let Some(report) = self.telemetry.take_report(status.time_seconds) {
@@ -234,6 +257,11 @@ impl LevelsController {
         self.telemetry.timing(sample_us, draw_us);
         self.telemetry.memory(self.core_bytes + outside_bytes);
         self.info.levels_memory(self.core_bytes + outside_bytes, self.budget_bytes);
+    }
+
+    // the microseconds the mob marker scan took on the last tick
+    pub fn mob_timing(&mut self, mob_us: f32) {
+        self.telemetry.mob_timing(mob_us);
     }
 
     pub fn last_report(&self) -> Option<TelemetryReport> {
@@ -375,6 +403,7 @@ impl LevelsController {
             labels: report.labels,
             columns_per_frame: report.columns_per_frame,
             sample_us: report.sample_us_avg,
+            mob_us: report.mob_us_avg,
             draw_us: report.draw_us_avg,
             markers: report.markers,
             quads_drawn: report.quads_drawn,

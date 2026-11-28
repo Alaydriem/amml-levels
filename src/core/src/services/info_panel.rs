@@ -114,6 +114,7 @@ impl InfoPanel {
             | ManagerSignal::SphereDropPressed
             | ManagerSignal::SphereRemovePressed
             | ManagerSignal::SphereClearPressed
+            | ManagerSignal::MobsPressed
             | ManagerSignal::LeaseLost
             | ManagerSignal::LeaseSuspended
             | ManagerSignal::LeaseRestored => {}

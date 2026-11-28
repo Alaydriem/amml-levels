@@ -17,6 +17,7 @@ pub struct Telemetry {
     labels: u32,
     timings: u32,
     sample_us: f64,
+    mob_us: f64,
     draw_us: f64,
     markers: u32,
     quads_drawn: u32,
@@ -43,6 +44,7 @@ impl Telemetry {
             labels: 0,
             timings: 0,
             sample_us: 0.0,
+            mob_us: 0.0,
             draw_us: 0.0,
             markers: 0,
             quads_drawn: 0,
@@ -99,6 +101,13 @@ impl Telemetry {
         }
     }
 
+    // the mob scan of the last tick, counted with the next `timing` of the window
+    pub fn mob_timing(&mut self, mob_us: f32) {
+        if self.enabled {
+            self.mob_us += mob_us as f64;
+        }
+    }
+
     pub fn world(&mut self, markers: usize, quads: usize) {
         if self.enabled {
             self.markers = u32::try_from(markers).unwrap_or(u32::MAX);
@@ -135,6 +144,7 @@ impl Telemetry {
             labels: self.labels,
             columns_per_frame: Self::average(self.columns as f64, self.frames) as f32,
             sample_us_avg: Self::average(self.sample_us, self.timings) as f32,
+            mob_us_avg: Self::average(self.mob_us, self.timings) as f32,
             draw_us_avg: Self::average(self.draw_us, self.timings) as f32,
             markers: self.markers,
             quads_drawn: self.quads_drawn,
@@ -158,6 +168,7 @@ impl Telemetry {
         self.columns = 0;
         self.timings = 0;
         self.sample_us = 0.0;
+        self.mob_us = 0.0;
         self.draw_us = 0.0;
         self.meshes_built = 0;
         self.label_builds = 0;

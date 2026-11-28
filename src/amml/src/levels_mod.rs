@@ -6,7 +6,8 @@ use amml_api::amml_abi::{
 };
 use amml_api::{AmmlMod, ApiError, Area, Ctx, DisableCtx, Uses};
 
-use crate::services::{LevelsListeners, LevelsLog, LevelsRuntime, ManagerSession};
+use crate::services::{LevelsListeners, LevelsLog, LevelsRuntime, ManagerSession, MobFrameHandler};
+use crate::types::MobShare;
 
 // what the enabled mod owns. `disable` takes it, which drops the listeners and closes the link
 static RUNNING: Mutex<Option<LevelsListeners>> = Mutex::new(None);
@@ -52,17 +53,22 @@ impl AmmlMod for LevelsMod {
             optional area Area::CLIENT_WORLD_INFO;
             optional area Area::WORLD_ACTORS_IN.at(2);
         }
+        feature "mobs" {
+            optional area Area::RENDER_WORLD_CANVAS.at(3);
+            optional area Area::WORLD_ACTORS_IN.at(2);
+        }
     };
 
     fn enable(ctx: &Ctx) -> Result<(), ApiError> {
         let log = ctx.log();
-        let session = ManagerSession::start(ctx).map_err(|error| {
+        let share = Arc::new(MobShare::new());
+        let session = ManagerSession::start(ctx, MobFrameHandler::new(Arc::clone(&share))).map_err(|error| {
             log.error("levels: off", &[("error", &error.to_string())]);
             ApiError::Refused
         })?;
-        let runtime = Arc::new(LevelsRuntime::new(LevelsLog::new(log), *ctx));
+        let runtime = Arc::new(LevelsRuntime::new(LevelsLog::new(log), *ctx, Arc::clone(&share)));
         runtime.attach(session);
-        let listeners = LevelsListeners::start(ctx, runtime).inspect_err(|error| {
+        let listeners = LevelsListeners::start(ctx, runtime, share).inspect_err(|error| {
             log.error("levels: off", &[("error", &error.to_string())]);
         })?;
         *RUNNING.lock().unwrap_or_else(PoisonError::into_inner) = Some(listeners);
@@ -74,5 +80,13 @@ impl AmmlMod for LevelsMod {
         if let Some(listeners) = running {
             listeners.stop();
         }
+    }
+}
+
+impl LevelsMod {
+    // the share of the enabled mod, for tests; None while the mod is disabled
+    #[doc(hidden)]
+    pub fn mob_share() -> Option<Arc<MobShare>> {
+        RUNNING.lock().unwrap_or_else(PoisonError::into_inner).as_ref().map(LevelsListeners::share)
     }
 }

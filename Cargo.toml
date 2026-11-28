@@ -19,7 +19,8 @@ chrono = { version = "0.4.45", default-features = false, features = ["clock", "s
 hcl-rs = "=0.19.8"
 levels-core = { path = "src/core" }
 # AMML and the mod manager at release tag 26.63.8
-amm-client = { git = "https://github.com/Alaydriem/amml-modmanager.git", tag = "26.63.8", default-features = false }
+amm-client = { git = "https://github.com/Alaydriem/amml-modmanager.git", tag = "26.63.8", default-features = false, features = ["egui"] }
+egui = { version = "=0.37.0", default-features = false, features = ["default_fonts"] }
 amm-core = { git = "https://github.com/Alaydriem/amml-modmanager.git", tag = "26.63.8" }
 amml-api = { git = "https://github.com/Alaydriem/amml.git", tag = "26.63.8" }
 

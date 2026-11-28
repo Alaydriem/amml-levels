@@ -8,6 +8,7 @@ const DESCRIPTOR: &str = include_str!("../descriptor.hcl");
 const KEY_G: u32 = 0x47;
 const KEY_J: u32 = 0x4A;
 const KEY_L: u32 = 0x4C;
+const KEY_N: u32 = 0x4E;
 const KEY_T: u32 = 0x54;
 
 struct Fixture;
@@ -40,6 +41,7 @@ fn descriptor_passes_the_manager_checker() {
         ("sphere_remove", Capability::WorldDraw, KeyScope::Global, chord(KEY_J, true, false)),
         ("sphere_clear", Capability::WorldDraw, KeyScope::Global, chord(KEY_J, false, true)),
         ("info", Capability::Hud, KeyScope::Global, chord(KEY_T, false, false)),
+        ("mobs", Capability::Hud, KeyScope::Global, chord(KEY_N, false, false)),
     ];
     assert_eq!(keybinds, expected);
 }

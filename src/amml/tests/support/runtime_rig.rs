@@ -1,10 +1,11 @@
 use std::sync::{Arc, Mutex};
 
-use alaydriem_levels::services::{LevelsLog, LevelsRuntime, ManagerSession};
-use alaydriem_levels::types::LinkStage;
+use alaydriem_levels::services::{LevelsLog, LevelsRuntime, ManagerSession, MobFrameHandler};
+use alaydriem_levels::types::{LinkStage, MobShare};
 use amm_client::test_support::FakeTable;
 use amm_core::structs::event::{KeybindPhase, ModEvent};
 use amml_api::testing::{FakeClient, FakeGame};
+use levels_core::structs::mobs::MobMode;
 
 use crate::support::levels_rig::LevelsRig;
 use crate::support::probe::Probe;
@@ -14,6 +15,7 @@ use crate::support::probe::Probe;
 pub struct RuntimeRig {
     pub game: FakeGame,
     pub runtime: Arc<LevelsRuntime>,
+    pub share: Arc<MobShare>,
     client: Mutex<FakeClient>,
 }
 
@@ -27,9 +29,10 @@ impl RuntimeRig {
         FakeTable::provide(&game.ctx()).unwrap();
         FakeTable::set_config(config);
         let ctx = FakeTable::ctx_of(&game, ManagerSession::DESCRIPTOR);
-        let runtime = Arc::new(LevelsRuntime::new(LevelsLog::new(ctx.log()), ctx));
-        runtime.attach(ManagerSession::start(&ctx).unwrap());
-        let rig = Self { game, runtime, client: Mutex::new(LevelsRig::in_world()) };
+        let share = MobShare::new_shared();
+        let runtime = Arc::new(LevelsRuntime::new(LevelsLog::new(ctx.log()), ctx, Arc::clone(&share)));
+        runtime.attach(ManagerSession::start(&ctx, MobFrameHandler::new(Arc::clone(&share))).unwrap());
+        let rig = Self { game, runtime, share, client: Mutex::new(LevelsRig::in_world()) };
         rig.tick();
         rig
     }
@@ -58,11 +61,24 @@ impl RuntimeRig {
         self.push(ModEvent::Keybind { action, phase: KeybindPhase::Released });
     }
 
+    // the lines the mod logged that start with `prefix`
+    pub fn lines(&self, prefix: &str) -> Vec<String> {
+        LevelsRig::lines_of(&self.game, prefix)
+    }
+
     // whether core shows the info panel; false before the overlay runs
     pub fn info_shown(&self) -> bool {
         self.runtime.inspect(|state| match &state.stage {
             LinkStage::Running(overlay) => overlay.controller().info().is_shown(),
             _ => false,
+        })
+    }
+
+    // the mode of the mob markers; None before the overlay runs
+    pub fn mob_mode(&self) -> Option<MobMode> {
+        self.runtime.inspect(|state| match &state.stage {
+            LinkStage::Running(overlay) => Some(overlay.mobs().mode()),
+            _ => None,
         })
     }
 

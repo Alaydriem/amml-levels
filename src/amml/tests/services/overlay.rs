@@ -1,4 +1,5 @@
-use alaydriem_levels::services::{ManagerSession, Overlay};
+use alaydriem_levels::services::{ManagerSession, MobFrameHandler, Overlay};
+use alaydriem_levels::types::MobShare;
 use amm_client::test_support::FakeTable;
 use amm_core::structs::descriptor::Capability;
 use amm_core::structs::event::{KeybindPhase, ModEvent};
@@ -29,7 +30,7 @@ impl Session {
         FakeTable::provide(&game.ctx()).unwrap();
         FakeTable::set_config(config);
         let ctx = FakeTable::ctx_of(&game, ManagerSession::DESCRIPTOR);
-        let session = ManagerSession::start(&ctx).unwrap();
+        let session = ManagerSession::start(&ctx, MobFrameHandler::new(MobShare::new_shared())).unwrap();
         Self { overlay: Overlay::connect(session), game }
     }
 

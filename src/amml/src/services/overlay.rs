@@ -1,5 +1,5 @@
 use amm_client::link::LinkState;
-use levels_core::services::{InfoPanel, LevelsController};
+use levels_core::services::{InfoPanel, LevelsController, MobView};
 use levels_core::structs::frame::{ColumnRequest, FrameStatus};
 use levels_core::structs::light::SurfaceSample;
 use levels_core::structs::marker::WorldDrawPlan;
@@ -54,6 +54,11 @@ impl Overlay {
         self.controller.timing(sample_us, draw_us, outside_bytes.saturating_add(own));
     }
 
+    // the microseconds the mob marker scan took on the last tick
+    pub fn mob_timing(&mut self, mob_us: f32) {
+        self.controller.mob_timing(mob_us);
+    }
+
     // the world draw of this frame, light numbers included; None when nothing is to be drawn
     pub fn set_vibrant(&mut self, vibrant: bool) {
         self.controller.set_vibrant(vibrant);
@@ -89,5 +94,13 @@ impl Overlay {
 
     pub fn info_mut(&mut self) -> &mut InfoPanel {
         self.controller.info_mut()
+    }
+
+    pub fn mobs(&self) -> &MobView {
+        self.controller.mobs()
+    }
+
+    pub fn mobs_mut(&mut self) -> &mut MobView {
+        self.controller.mobs_mut()
     }
 }

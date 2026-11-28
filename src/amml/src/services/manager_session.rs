@@ -8,11 +8,11 @@ use levels_core::config::LevelsConfig;
 use levels_core::services::LevelsController;
 use levels_core::structs::manager::ManagerSignal;
 
-use crate::services::LevelsLog;
+use crate::services::{LevelsLog, MobFrameHandler};
 use crate::types::LeaseState;
 
 // the registration with the mod manager: turns its events into signals for core, keeps the WorldDraw lease while the
-// overlay or a marker needs the world draw and the Hud lease while core wants the info panel
+// overlay or a marker needs the world draw and the Hud lease while core wants the info panel or the mob markers
 pub struct ManagerSession {
     link: ManagerLink,
     // events of one poll, at most one drain buffer, sized once in connect
@@ -32,10 +32,11 @@ impl ManagerSession {
     const SPHERE_REMOVE_ACTION: u16 = 3;
     const SPHERE_CLEAR_ACTION: u16 = 4;
     const INFO_ACTION: u16 = 5;
+    const MOBS_ACTION: u16 = 6;
 
     // the link waits for the manager's tables; `state` says when it is connected
-    pub fn start(ctx: &Ctx) -> Result<Self, LinkError> {
-        let link = ManagerLink::start_without_frame(ctx, Self::DESCRIPTOR)?;
+    pub fn start(ctx: &Ctx, handler: MobFrameHandler) -> Result<Self, LinkError> {
+        let link = ManagerLink::start(ctx, Self::DESCRIPTOR, Some(handler))?;
         Ok(Self {
             link,
             pending: Vec::with_capacity(EventDrain::CAPACITY),
@@ -119,11 +120,16 @@ impl ManagerSession {
         }
     }
 
-    // keeps the Hud lease while core wants the info panel, suspended or not, so the manager can resume it. A lost
-    // lease is not asked for again while the panel is wanted; once it is not, the lease counts as released, so the
-    // next show asks again and a grant brings the panel back
+    // the panel and the markers share one Hud lease: it is wanted while either needs it
+    fn wants_hud(controller: &LevelsController) -> bool {
+        controller.info().wants_hud_lease() || controller.mobs().wants_hud_lease()
+    }
+
+    // keeps the Hud lease while core wants the info panel or the mob markers, suspended or not, so the manager can
+    // resume it. A lost lease is not asked for again while either is wanted; once neither is, the lease counts as
+    // released, so the next show asks again and a grant brings them back
     fn sync_hud(&mut self, controller: &mut LevelsController) {
-        if controller.info().wants_hud_lease() {
+        if Self::wants_hud(controller) {
             if self.hud_lease == LeaseState::Released {
                 self.acquire_hud(controller);
             }
@@ -193,7 +199,7 @@ impl ManagerSession {
                 if self.hud_lease != LeaseState::Lost {
                     return;
                 }
-                if controller.info().wants_hud_lease() {
+                if Self::wants_hud(controller) {
                     self.acquire_hud(controller);
                 } else {
                     self.hud_lease = LeaseState::Released;
@@ -255,6 +261,7 @@ impl ManagerSession {
             Self::SPHERE_REMOVE_ACTION => Some(ManagerSignal::SphereRemovePressed),
             Self::SPHERE_CLEAR_ACTION => Some(ManagerSignal::SphereClearPressed),
             Self::INFO_ACTION => Some(ManagerSignal::InfoPressed),
+            Self::MOBS_ACTION => Some(ManagerSignal::MobsPressed),
             _ => None,
         }
     }

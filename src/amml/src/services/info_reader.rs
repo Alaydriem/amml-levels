@@ -1,7 +1,7 @@
 use amml_api::amml_abi::AmmlFace;
 use amml_api::{
-    Aabb, ActorEntry, Area, Biomes, BlockPos, BlockSource, Client, ColumnPos, ConnectionKind, Ctx, HitResult,
-    SurfaceSample, Vec3, WorldInfo,
+    ActorEntry, Area, Biomes, BlockPos, BlockSource, Client, ColumnPos, ConnectionKind, Ctx, HitResult, SurfaceSample,
+    WorldInfo,
 };
 use levels_core::services::InfoPanel;
 use levels_core::structs::frame::ColumnRequest;
@@ -9,7 +9,7 @@ use levels_core::structs::info::{ActorSample, InfoConnection, InfoNames, InfoSam
 use levels_core::structs::light::SurfaceSample as CoreSample;
 use levels_core::structs::world::{BlockPos as CoreBlockPos, Vec3f};
 
-use crate::services::BiomeNames;
+use crate::services::{ActorConverter, BiomeNames};
 
 const MAX_ACTORS: usize = BlockSource::<'static>::MAX_ACTORS;
 const FEET_SURFACES: usize = 32;
@@ -164,16 +164,8 @@ impl InfoReader {
 
     fn scan_entities(&mut self, region: &BlockSource<'_>, position: Vec3f, panel: &mut InfoPanel, now: f64) {
         let (min, max) = panel.entity_scan_box(position);
-        let aabb = Aabb { min: Vec3 { x: min.x, y: min.y, z: min.z }, max: Vec3 { x: max.x, y: max.y, z: max.z } };
-        let count = region.actors_in_entries(aabb, &mut self.entries);
-        for (sample, entry) in self.actors.iter_mut().zip(&self.entries[..count]) {
-            *sample = ActorSample {
-                min: Vec3f { x: entry.aabb.min.x, y: entry.aabb.min.y, z: entry.aabb.min.z },
-                max: Vec3f { x: entry.aabb.max.x, y: entry.aabb.max.y, z: entry.aabb.max.z },
-                actor_type: entry.actor_type.0,
-                is_local_player: entry.is_local_player,
-            };
-        }
+        let count = region.actors_in_entries(ActorConverter::aabb(min, max), &mut self.entries);
+        ActorConverter::fill(&self.entries[..count], &mut self.actors);
         panel.submit_entities(&self.actors[..count], now);
     }
 

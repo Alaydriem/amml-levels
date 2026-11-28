@@ -1,5 +1,6 @@
 use amml_api::Logger;
 use levels_core::structs::info::InfoMode;
+use levels_core::structs::mobs::MobMode;
 
 use crate::types::WorldSlot;
 
@@ -97,6 +98,18 @@ impl LevelsLog {
 
     pub fn info_hidden(&self) {
         self.log.info("levels: info hidden", &[]);
+    }
+
+    pub fn mobs_mode(&self, mode: MobMode) {
+        self.log.info("levels: mob markers", &[("mode", mode.as_str())]);
+    }
+
+    pub fn mobs_no_actors(&self) {
+        self.log.warn("levels: mob markers off, actors not served", &[]);
+    }
+
+    pub fn mobs_no_camera(&self) {
+        self.log.warn("levels: mob markers have no camera", &[]);
     }
 
     pub fn info_entities(&self, total: u16, hostile: u16, passive: u16) {

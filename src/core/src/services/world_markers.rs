@@ -68,6 +68,7 @@ impl WorldMarkers {
             ManagerSignal::TogglePressed
             | ManagerSignal::InfoPressed
             | ManagerSignal::InfoReleased
+            | ManagerSignal::MobsPressed
             | ManagerSignal::HudLeaseLost
             | ManagerSignal::HudLeaseRestored => {}
         }

@@ -4,6 +4,7 @@ use levels_core::structs::frame::FrameStatus;
 use levels_core::structs::info::{InfoNames, InfoSample, InfoTarget};
 use levels_core::structs::light::SurfaceSample;
 use levels_core::structs::manager::ManagerSignal;
+use levels_core::structs::mobs::MobMode;
 use levels_core::structs::world::{BlockPos, Vec3f};
 
 use crate::support::frames::Frames;
@@ -624,4 +625,64 @@ fn info_press_outside_a_world_is_ignored() {
     controller.signal(ManagerSignal::InfoPressed);
 
     assert!(!controller.info().is_shown());
+}
+
+#[test]
+fn the_mobs_key_is_ignored_out_of_a_world() {
+    let mut controller = Fixture::controller();
+    controller.frame(Frames::out_of_world(0));
+
+    controller.signal(ManagerSignal::MobsPressed);
+
+    assert_eq!(controller.mobs().mode(), MobMode::Off);
+    assert!(!controller.mobs().wants_hud_lease());
+    controller.frame(Frames::in_world(1));
+    assert_eq!(controller.mobs().mode(), MobMode::Off);
+}
+
+#[test]
+fn a_hud_lease_loss_hides_both_the_info_panel_and_the_markers() {
+    let mut controller = Fixture::controller();
+    controller.frame(Frames::in_world(0));
+    controller.signal(ManagerSignal::InfoPressed);
+    controller.signal(ManagerSignal::MobsPressed);
+    assert!(controller.info().is_shown());
+    assert!(controller.mobs().is_visible(None));
+
+    controller.signal(ManagerSignal::HudLeaseLost);
+    assert!(!controller.info().is_shown());
+    assert!(!controller.mobs().is_visible(None));
+
+    controller.signal(ManagerSignal::HudLeaseRestored);
+    assert!(controller.info().is_shown());
+    assert!(controller.mobs().is_visible(None));
+}
+
+#[test]
+fn the_mobs_key_does_not_show_the_info_panel() {
+    let mut controller = Fixture::controller();
+    controller.frame(Frames::in_world(0));
+
+    controller.signal(ManagerSignal::MobsPressed);
+
+    assert!(!controller.info().wants_hud_lease());
+    assert!(controller.mobs().wants_hud_lease());
+}
+
+#[test]
+fn the_info_panel_and_the_markers_switch_off_apart() {
+    let mut controller = Fixture::controller();
+    controller.frame(Frames::in_world(0));
+    controller.signal(ManagerSignal::InfoPressed);
+    // Off -> Hostile -> Friendly -> All -> Off
+    for _ in 0..4 {
+        controller.signal(ManagerSignal::MobsPressed);
+    }
+    assert_eq!(controller.mobs().mode(), MobMode::Off);
+    assert!(controller.info().is_shown());
+
+    controller.signal(ManagerSignal::MobsPressed);
+    controller.signal(ManagerSignal::InfoPressed);
+    assert!(!controller.info().is_shown());
+    assert!(controller.mobs().is_visible(None));
 }

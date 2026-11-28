@@ -1,9 +1,12 @@
 mod biome_names;
+mod camera_sink;
 mod frame_status_reader;
 mod info_drawer;
 mod info_reader;
 mod levels_runtime;
 mod manager_session;
+mod mob_frame_handler;
+mod mob_scanner;
 mod overlay;
 mod surface_sampler;
 mod world_drawer;

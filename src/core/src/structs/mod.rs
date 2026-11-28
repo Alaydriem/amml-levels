@@ -4,5 +4,6 @@ pub mod info;
 pub mod light;
 pub mod manager;
 pub mod marker;
+pub mod mobs;
 pub mod telemetry;
 pub mod world;

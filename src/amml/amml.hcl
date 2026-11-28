@@ -124,6 +124,16 @@ uses {
       required = false
     }
   }
+  feature "mobs" {
+    area "render.world_canvas" {
+      version  = 3
+      required = false
+    }
+    area "world.actors_in" {
+      version  = 2
+      required = false
+    }
+  }
 }
 
 listing {

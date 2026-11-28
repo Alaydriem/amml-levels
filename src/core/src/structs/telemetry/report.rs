@@ -7,6 +7,8 @@ pub struct TelemetryReport {
     pub labels: u32,
     pub columns_per_frame: f32,
     pub sample_us_avg: f32,
+    // the mob marker scan per tick
+    pub mob_us_avg: f32,
     pub draw_us_avg: f32,
     // spawn spheres drawn and quads submitted for the world draw in the last frame of the window
     pub markers: u32,

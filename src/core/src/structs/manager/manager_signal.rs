@@ -21,6 +21,8 @@ pub enum ManagerSignal {
     InfoPressed,
     // the info panel keybind came up
     InfoReleased,
+    // the mob marker keybind was pressed
+    MobsPressed,
     // the Hud lease was denied, revoked or suspended
     HudLeaseLost,
     // the Hud lease is back

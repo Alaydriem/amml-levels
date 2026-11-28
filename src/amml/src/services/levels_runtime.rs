@@ -1,3 +1,4 @@
+use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError, TryLockError};
 
@@ -6,9 +7,9 @@ use amml_api::amml_abi::{ScreenRender, WorldRendered};
 use amml_api::{Client, Ctx, WorldRenderedExt};
 
 use crate::services::{
-    FrameStatusReader, InfoDrawer, InfoReader, LevelsLog, ManagerSession, Overlay, ScanDriver, WorldDrawer,
+    FrameStatusReader, InfoDrawer, InfoReader, LevelsLog, ManagerSession, MobScanner, Overlay, ScanDriver, WorldDrawer,
 };
-use crate::types::{LevelsState, LinkStage};
+use crate::types::{LevelsState, LinkStage, MobShare};
 
 // what the listeners share: the overlay, the scan and the world drawer behind one lock. The client tick takes the lock
 // and waits; the render listener takes it with `try_lock`, so a frame is skipped when the tick holds it and the draw
@@ -16,6 +17,7 @@ use crate::types::{LevelsState, LinkStage};
 pub struct LevelsRuntime {
     log: LevelsLog,
     state: Mutex<LevelsState>,
+    share: Arc<MobShare>,
     // every `WorldRendered` seen, a frame skipped by the lock included; the panel's frame rate reads it
     frames: AtomicU64,
 }
@@ -24,7 +26,7 @@ impl LevelsRuntime {
     // seconds between two `world drawn` lines, as long as telemetry is on
     const DRAWN_LINE_SECONDS: f64 = 2.0;
 
-    pub fn new(log: LevelsLog, ctx: Ctx) -> Self {
+    pub fn new(log: LevelsLog, ctx: Ctx, share: Arc<MobShare>) -> Self {
         Self {
             log,
             state: Mutex::new(LevelsState {
@@ -32,14 +34,17 @@ impl LevelsRuntime {
                 scan: ScanDriver::new(log),
                 drawer: WorldDrawer::new(log),
                 info: InfoReader::new(ctx),
+                mobs: MobScanner::new(ctx, log, Arc::clone(&share)),
                 hud: InfoDrawer::new(),
                 info_shown: false,
                 in_world: false,
                 scan_logged: false,
                 sample_us: 0.0,
+                mob_us: 0.0,
                 last_vibrant: None,
                 drawn_logged_at: None,
             }),
+            share,
             frames: AtomicU64::new(0),
         }
     }
@@ -59,6 +64,7 @@ impl LevelsRuntime {
         let mut state = self.locked();
         state.stage = LinkStage::Off;
         state.drawer.leave();
+        self.share.clear();
     }
 
     // once per client tick on the game thread
@@ -94,6 +100,9 @@ impl LevelsRuntime {
         {
             self.log.info_entities(counts.total, counts.hostile, counts.passive);
         }
+        let mob_start = FrameStatusReader::now_seconds();
+        state.mobs.tick(client, overlay);
+        state.mob_us = ((FrameStatusReader::now_seconds() - mob_start) * 1_000_000.0) as f32;
         let in_world = overlay.is_in_world();
         if state.in_world && !in_world {
             state.drawer.leave();
@@ -110,7 +119,8 @@ impl LevelsRuntime {
             Err(TryLockError::Poisoned(poisoned)) => poisoned.into_inner(),
             Err(TryLockError::WouldBlock) => return,
         };
-        let LevelsState { stage, drawer, info, sample_us, last_vibrant, drawn_logged_at, .. } = &mut *guard;
+        let LevelsState { stage, drawer, info, mobs, sample_us, mob_us, last_vibrant, drawn_logged_at, .. } =
+            &mut *guard;
         let LinkStage::Running(overlay) = stage else { return };
         if !overlay.is_in_world() {
             return;
@@ -124,9 +134,10 @@ impl LevelsRuntime {
         overlay.set_vibrant(event.vibrant());
         let stats = drawer.render(&canvas, overlay.world_plan());
         let total_us = ((FrameStatusReader::now_seconds() - start) * 1_000_000.0) as f32;
-        overlay.timing(*sample_us, total_us, drawer.resident_bytes() + info.resident_bytes());
+        overlay.timing(*sample_us, total_us, drawer.resident_bytes() + info.resident_bytes() + mobs.resident_bytes());
+        overlay.mob_timing(*mob_us);
         overlay.world_timing(stats.build_us, stats.draw_us, stats.meshes_built, stats.quads_converted);
-        overlay.info_mut().frame_cost(total_us);
+        overlay.info_mut().frame_cost(total_us + *mob_us);
         if overlay.is_telemetry_on() && stats.meshes_drawn > 0 {
             let now = FrameStatusReader::now_seconds();
             if drawn_logged_at.is_none_or(|last| now - last >= Self::DRAWN_LINE_SECONDS) {

@@ -2,7 +2,8 @@ use std::collections::HashMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
 
-use alaydriem_levels::services::{LevelsLog, LevelsRuntime, ManagerSession};
+use alaydriem_levels::services::{LevelsLog, LevelsRuntime, ManagerSession, MobFrameHandler};
+use alaydriem_levels::types::MobShare;
 use amm_client::test_support::FakeTable;
 use amm_core::structs::descriptor::Capability;
 use amm_core::structs::event::{KeybindPhase, ModEvent};
@@ -38,8 +39,9 @@ impl Rig {
         FakeTable::provide(&game.ctx()).unwrap();
         FakeTable::set_config("");
         let ctx = FakeTable::ctx_of(&game, ManagerSession::DESCRIPTOR);
-        let runtime = Arc::new(LevelsRuntime::new(LevelsLog::new(ctx.log()), ctx));
-        runtime.attach(ManagerSession::start(&ctx).unwrap());
+        let share = MobShare::new_shared();
+        let runtime = Arc::new(LevelsRuntime::new(LevelsLog::new(ctx.log()), ctx, Arc::clone(&share)));
+        runtime.attach(ManagerSession::start(&ctx, MobFrameHandler::new(share)).unwrap());
         let rig = Self { game, runtime };
         rig.tick();
         FakeTable::push_event(ModEvent::Keybind { action: 0, phase: KeybindPhase::Pressed });

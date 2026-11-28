@@ -15,6 +15,7 @@ pub const BORDERS: u16 = 1;
 pub const SPHERE_DROP: u16 = 2;
 pub const SPHERE_CLEAR: u16 = 4;
 pub const INFO: u16 = 5;
+pub const MOBS: u16 = 6;
 
 // the levels mod enabled on a fake game that serves every row of its `USES`. The player stands at (10.5, 64, -19.5) in
 // the overworld with a lit-by-block surface under the feet
@@ -28,7 +29,7 @@ impl LevelsRig {
     pub const ZOMBIE: ActorTypeId = ActorTypeId(0x0B20);
 
     // every area of the `USES` of the mod, the optional `"info"` rows included
-    pub const AREAS: [Area; 17] = [
+    pub const AREAS: [Area; 18] = [
         Area::INPUT_LEASE,
         Area::CLIENT_READ,
         Area::CLIENT_HUD,
@@ -36,6 +37,7 @@ impl LevelsRig {
         Area::WORLD_SKY_DARKEN,
         Area::WORLD_SCAN_SURFACES,
         Area::RENDER_WORLD_CANVAS.at(2),
+        Area::RENDER_WORLD_CANVAS.at(3),
         Area::UI_SCREEN,
         Area::UI_DRAW,
         Area::UI_TEXT,
@@ -158,6 +160,11 @@ impl LevelsRig {
         canvas
     }
 
+    // `in_world` with three zombies near the feet and `screen` on top
+    pub fn zombies_on(screen: Screen) -> FakeClient {
+        FakeClient { top_screen: screen, world: Some(Self::zombie_world()), ..Self::in_world() }
+    }
+
     // `in_world` with the HUD on top and no menu open
     pub fn on_hud() -> FakeClient {
         FakeClient { top_screen: Screen::Hud, ..Self::in_world() }
@@ -173,7 +180,12 @@ impl LevelsRig {
 
     // the lines the mod logged that start with `prefix`
     pub fn lines(&self, prefix: &str) -> Vec<String> {
-        self.game.logs().into_iter().filter(|line| line.starts_with(prefix)).collect()
+        Self::lines_of(&self.game, prefix)
+    }
+
+    // the lines `game` logged that start with `prefix`; the rigs share it
+    pub fn lines_of(game: &FakeGame, prefix: &str) -> Vec<String> {
+        game.logs().into_iter().filter(|line| line.starts_with(prefix)).collect()
     }
 
     pub fn acquired() -> Vec<amm_core::structs::descriptor::Capability> {
