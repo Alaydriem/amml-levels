@@ -42,8 +42,8 @@ dependencies = [
 
 [[package]]
 name = "amm-abi"
-version = "26.63.8"
-source = "git+https://github.com/Alaydriem/amml-modmanager.git?tag=26.63.8#db14b4c7681ab89fb1f278326e690ff1ad71edd4"
+version = "26.65.0"
+source = "git+https://github.com/Alaydriem/amml-modmanager.git?tag=26.65.0#b3ba6e7ff2232ed785f32dcc274d5303b769d028"
 dependencies = [
  "amm-core",
  "amml-api",
@@ -52,8 +52,8 @@ dependencies = [
 
 [[package]]
 name = "amm-client"
-version = "26.63.8"
-source = "git+https://github.com/Alaydriem/amml-modmanager.git?tag=26.63.8#db14b4c7681ab89fb1f278326e690ff1ad71edd4"
+version = "26.65.0"
+source = "git+https://github.com/Alaydriem/amml-modmanager.git?tag=26.65.0#b3ba6e7ff2232ed785f32dcc274d5303b769d028"
 dependencies = [
  "amm-abi",
  "amm-core",
@@ -71,8 +71,8 @@ dependencies = [
 
 [[package]]
 name = "amm-core"
-version = "26.63.8"
-source = "git+https://github.com/Alaydriem/amml-modmanager.git?tag=26.63.8#db14b4c7681ab89fb1f278326e690ff1ad71edd4"
+version = "26.65.0"
+source = "git+https://github.com/Alaydriem/amml-modmanager.git?tag=26.65.0#b3ba6e7ff2232ed785f32dcc274d5303b769d028"
 dependencies = [
  "amml-abi",
  "amml-api",
@@ -89,13 +89,13 @@ dependencies = [
 
 [[package]]
 name = "amml-abi"
-version = "26.63.8"
-source = "git+https://github.com/Alaydriem/amml.git?tag=26.63.8#2543926489819747570600eba343985e74b327ae"
+version = "26.65.0"
+source = "git+https://github.com/Alaydriem/amml.git?tag=26.65.0#c919b64f4b029db5e3ca336c392529c2a1f6830e"
 
 [[package]]
 name = "amml-api"
-version = "26.63.8"
-source = "git+https://github.com/Alaydriem/amml.git?tag=26.63.8#2543926489819747570600eba343985e74b327ae"
+version = "26.65.0"
+source = "git+https://github.com/Alaydriem/amml.git?tag=26.65.0#c919b64f4b029db5e3ca336c392529c2a1f6830e"
 dependencies = [
  "amml-abi",
  "amml-runtime",
@@ -105,8 +105,8 @@ dependencies = [
 
 [[package]]
 name = "amml-data"
-version = "26.63.8"
-source = "git+https://github.com/Alaydriem/amml.git?tag=26.63.8#2543926489819747570600eba343985e74b327ae"
+version = "26.65.0"
+source = "git+https://github.com/Alaydriem/amml.git?tag=26.65.0#c919b64f4b029db5e3ca336c392529c2a1f6830e"
 dependencies = [
  "hcl-rs",
  "pelite",
@@ -116,8 +116,8 @@ dependencies = [
 
 [[package]]
 name = "amml-derive"
-version = "26.63.8"
-source = "git+https://github.com/Alaydriem/amml.git?tag=26.63.8#2543926489819747570600eba343985e74b327ae"
+version = "26.65.0"
+source = "git+https://github.com/Alaydriem/amml.git?tag=26.65.0#c919b64f4b029db5e3ca336c392529c2a1f6830e"
 dependencies = [
  "amml-data",
  "clap",
@@ -131,8 +131,8 @@ dependencies = [
 
 [[package]]
 name = "amml-i18n"
-version = "26.63.8"
-source = "git+https://github.com/Alaydriem/amml.git?tag=26.63.8#2543926489819747570600eba343985e74b327ae"
+version = "26.65.0"
+source = "git+https://github.com/Alaydriem/amml.git?tag=26.65.0#c919b64f4b029db5e3ca336c392529c2a1f6830e"
 dependencies = [
  "curia",
  "icu_locale_core",
@@ -145,8 +145,8 @@ dependencies = [
 
 [[package]]
 name = "amml-runtime"
-version = "26.63.8"
-source = "git+https://github.com/Alaydriem/amml.git?tag=26.63.8#2543926489819747570600eba343985e74b327ae"
+version = "26.65.0"
+source = "git+https://github.com/Alaydriem/amml.git?tag=26.65.0#c919b64f4b029db5e3ca336c392529c2a1f6830e"
 dependencies = [
  "amml-abi",
  "amml-data",
@@ -158,8 +158,8 @@ dependencies = [
 
 [[package]]
 name = "amml-ui"
-version = "26.63.8"
-source = "git+https://github.com/Alaydriem/amml.git?tag=26.63.8#2543926489819747570600eba343985e74b327ae"
+version = "26.65.0"
+source = "git+https://github.com/Alaydriem/amml.git?tag=26.65.0#c919b64f4b029db5e3ca336c392529c2a1f6830e"
 dependencies = [
  "amml-i18n",
  "curia",
@@ -956,7 +956,7 @@ checksum = "20870f649af7073d53e38067b2a84312175d56ea15217e1b15bc83506ec50afb"
 
 [[package]]
 name = "levels-amml"
-version = "26.63.8"
+version = "26.65.0"
 dependencies = [
  "amm-client",
  "amm-core",
@@ -969,7 +969,7 @@ dependencies = [
 
 [[package]]
 name = "levels-core"
-version = "26.63.8"
+version = "26.65.0"
 dependencies = [
  "curia",
  "serde",

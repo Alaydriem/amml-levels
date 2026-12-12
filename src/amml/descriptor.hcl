@@ -1,7 +1,7 @@
 namespace    = "alaydriem"
 name         = "levels"
 display_name = "Levels"
-version      = "26.63.8"
+version      = "26.65.0"
 author       = "Alaydriem"
 config_path  = "config.hcl"
 
