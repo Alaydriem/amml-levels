@@ -16,6 +16,8 @@ pub struct LevelsConfig {
     pub spheres: SpheresConfig,
     pub info: InfoConfig,
     pub mobs: MobsConfig,
+    // keeps the labels, borders and spheres while the game's HUD is hidden
+    pub show_with_hidden_hud: bool,
     pub telemetry: bool,
     // resident memory the overlay may use; telemetry reports use against it
     pub memory_budget_mb: u32,
@@ -31,6 +33,7 @@ impl Default for LevelsConfig {
             spheres: SpheresConfig::default(),
             info: InfoConfig::default(),
             mobs: MobsConfig::default(),
+            show_with_hidden_hud: false,
             telemetry: false,
             memory_budget_mb: DEFAULT_MEMORY_BUDGET_MB,
         }
@@ -55,6 +58,7 @@ impl LevelsConfig {
             spheres: self.spheres.sanitized(),
             info: self.info.sanitized(),
             mobs: self.mobs.sanitized(),
+            show_with_hidden_hud: self.show_with_hidden_hud,
             telemetry: self.telemetry,
             memory_budget_mb,
         }

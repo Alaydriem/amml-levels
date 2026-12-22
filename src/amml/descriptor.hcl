@@ -71,6 +71,18 @@ keybind "mobs" {
   config_path = "keys.mobs"
 }
 
+section "visibility" {
+  title = "Visibility"
+
+  field "show_with_hidden_hud" {
+    label   = "Show with the HUD hidden"
+    help    = "Keeps light numbers, chunk borders and spawn spheres on when the HUD is hidden, for example in Freecam. They stay around you, not the camera"
+    kind    = "bool"
+    default = false
+    apply   = "Live"
+  }
+}
+
 section "keys" {
   title = "Keys"
 

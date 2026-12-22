@@ -33,6 +33,7 @@ pub struct LevelsController {
     info: InfoPanel,
     mobs: MobView,
     is_lease_hidden: bool,
+    show_with_hidden_hud: bool,
     telemetry: Telemetry,
     // the buffers core allocates once in new()
     core_bytes: u64,
@@ -81,6 +82,7 @@ impl LevelsController {
             info,
             mobs,
             is_lease_hidden: false,
+            show_with_hidden_hud: config.show_with_hidden_hud,
             telemetry,
             core_bytes,
             budget_bytes,
@@ -136,7 +138,8 @@ impl LevelsController {
     }
 
     // The labels, the borders and the spheres for one frame. Some when the labels are on and shown, or
-    // when the markers have a plan. A hidden HUD leaves the label quads empty.
+    // when the markers have a plan. A hidden HUD leaves the label quads empty
+    // unless `show_with_hidden_hud` is on.
     pub fn world_plan(&mut self) -> Option<WorldDrawPlan<'_>> {
         let is_labels_shown = self.is_on && !self.is_lease_hidden;
         let mut label_version = 0;
@@ -208,6 +211,7 @@ impl LevelsController {
         self.info.apply_config(&config.info, config.light, &config.label);
         self.builder.restyle(config.label, LightClassifier::new(config.light));
         self.style_revision += 1;
+        self.show_with_hidden_hud = config.show_with_hidden_hud;
         self.telemetry.set_enabled(config.telemetry);
         self.markers.apply_config(config.borders, config.spheres);
         self.mobs.apply_config(&config.mobs);
@@ -220,6 +224,8 @@ impl LevelsController {
     }
 
     pub fn frame(&mut self, status: FrameStatus) -> &[ColumnRequest] {
+        // with the setting on, everything below sees a shown HUD; the lease still hides the overlay
+        let status = FrameStatus { hud_hidden: status.hud_hidden && !self.show_with_hidden_hud, ..status };
         let requests: &[ColumnRequest] = if status.in_world && !status.has_player {
             &[]
         } else {
@@ -300,8 +306,8 @@ impl LevelsController {
         self.max_columns_per_frame
     }
 
-    // builds the label mesh for the last frame status; a hidden HUD draws nothing, as the game would not
-    // show the labels
+    // builds the label mesh for the last frame status; a hidden HUD draws nothing unless
+    // `show_with_hidden_hud` is on, which `frame` applies to the status
     fn build_labels(&mut self) {
         let Some(status) = self.last_status.filter(|status| !status.hud_hidden) else {
             self.telemetry.labels(0);

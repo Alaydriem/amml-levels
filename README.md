@@ -83,7 +83,8 @@ corner brackets. The mod marks mobs within 64 blocks. An arrow at the screen edg
 screen. By default, the mob nearest the screen center shows its name. The markers start off in each world. Set
 `mobs.mode` to start each world in a different view. The key changes the view for the session only.
 
-The overlays hide with the HUD (<kbd>F1</kbd>).
+The overlays hide with the HUD (<kbd>F1</kbd>). Set `show_with_hidden_hud` to keep the light numbers, chunk borders and
+spawn spheres on, for example in Freecam.
 
 ## Installation
 
@@ -138,6 +139,7 @@ settings apply after a restart.
 | `mobs.max_labels` | `8` | With `"near"`, most names at once (1–32) |
 | `mobs.edge_arrows` | `true` | Arrows at the screen edge for mobs off the screen |
 | `mobs.max_arrows` | `8` | Most edge arrows at once (0–32) |
+| `show_with_hidden_hud` | `false` | Keep light numbers, chunk borders and spawn spheres on when the HUD is hidden |
 | `telemetry` | `false` | Log frame rate, cost and memory |
 | `memory_budget_mb` | `32` | Memory budget |
 

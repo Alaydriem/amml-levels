@@ -55,3 +55,15 @@ fn schema_defaults_match_core_defaults() {
 
     assert_eq!(config, LevelsConfig::default());
 }
+
+// Only a field the schema knows is put back to its default.
+#[test]
+fn a_bad_hidden_hud_value_falls_back_to_the_default() {
+    let descriptor = Fixture::checker().parse(DESCRIPTOR).expect("the descriptor parses and checks");
+    let document = HclDocument::new("show_with_hidden_hud = \"yes\"").expect("the document parses");
+
+    let checked = SchemaChecker::check(&descriptor.settings, document);
+    let config: LevelsConfig = hcl::from_str(&checked.document.text()).expect("the checked document parses");
+
+    assert!(!config.show_with_hidden_hud);
+}

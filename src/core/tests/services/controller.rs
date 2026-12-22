@@ -67,6 +67,24 @@ impl Fixture {
         }
     }
 
+    fn shows_with_hidden_hud() -> LevelsConfig {
+        LevelsConfig { show_with_hidden_hud: true, ..LevelsConfig::default() }
+    }
+
+    fn hidden_hud(index: u32) -> FrameStatus {
+        FrameStatus { hud_hidden: true, ..Frames::in_world(index) }
+    }
+
+    // labels, borders and one sphere on, with the setting that keeps them while the HUD is hidden
+    fn all_on_with_the_setting() -> LevelsController {
+        let mut controller = Fixture::turned_on_with(Fixture::shows_with_hidden_hud());
+        controller.signal(ManagerSignal::BordersPressed);
+        controller.signal(ManagerSignal::SphereDropPressed);
+        controller.frame(Frames::in_world(1));
+        Fixture::submit_under_feet(&mut controller);
+        controller
+    }
+
     fn controller_with_labels() -> LevelsController {
         let mut controller = Fixture::turned_on();
         controller.frame(Frames::in_world(1));
@@ -685,4 +703,60 @@ fn the_info_panel_and_the_markers_switch_off_apart() {
     controller.signal(ManagerSignal::InfoPressed);
     assert!(!controller.info().is_shown());
     assert!(controller.mobs().is_visible(None));
+}
+
+#[test]
+fn the_setting_keeps_labels_borders_and_spheres_with_a_hidden_hud() {
+    let mut controller = Fixture::all_on_with_the_setting();
+
+    let requests = controller.frame(Fixture::hidden_hud(2)).len();
+
+    assert!(requests > 0);
+    let plan = controller.world_plan().expect("all three on");
+    assert!(!plan.label_quads.is_empty());
+    assert!(!plan.border_quads.is_empty());
+    assert_eq!(plan.instances.len(), 1);
+}
+
+#[test]
+fn the_setting_applies_live_while_the_hud_is_hidden() {
+    let mut controller = Fixture::controller_with_labels();
+    controller.frame(Fixture::hidden_hud(2));
+    assert_eq!(Fixture::label_quads(&mut controller), 0);
+
+    controller.apply_config(Fixture::shows_with_hidden_hud());
+    controller.frame(Fixture::hidden_hud(3));
+    assert!(Fixture::label_quads(&mut controller) > 0);
+
+    controller.apply_config(LevelsConfig::default());
+    controller.frame(Fixture::hidden_hud(4));
+    assert_eq!(Fixture::label_quads(&mut controller), 0);
+}
+
+#[test]
+fn a_lost_lease_hides_everything_with_the_setting_on() {
+    let mut controller = Fixture::all_on_with_the_setting();
+
+    for signal in [ManagerSignal::LeaseSuspended, ManagerSignal::LeaseLost] {
+        controller.signal(signal);
+        assert!(controller.frame(Fixture::hidden_hud(2)).is_empty());
+        assert!(controller.world_plan().is_none());
+
+        controller.signal(ManagerSignal::LeaseRestored);
+        controller.frame(Fixture::hidden_hud(3));
+        assert!(controller.world_plan().is_some());
+    }
+}
+
+#[test]
+fn an_open_menu_hides_the_borders_with_the_setting_on() {
+    let mut controller = LevelsController::new(Fixture::shows_with_hidden_hud());
+    controller.frame(Frames::in_world(0));
+    controller.signal(ManagerSignal::BordersPressed);
+    controller.frame(Fixture::hidden_hud(1));
+    assert!(controller.world_plan().is_some());
+
+    controller.frame(FrameStatus { menu_open: true, ..Fixture::hidden_hud(2) });
+
+    assert!(controller.world_plan().is_none());
 }
