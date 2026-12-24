@@ -167,9 +167,24 @@ fn suspended_lease_is_given_back_once_nothing_is_wanted() {
     FakeTable::push_event(ModEvent::Suspended { capability: Capability::WorldDraw, by: OTHER_MOD });
     session.columns_at(1);
     FakeTable::push_event(TOGGLE);
+    FakeTable::push_event(TOGGLE);
 
     session.columns_at(2);
 
+    assert_eq!(Session::released(), [Capability::WorldDraw]);
+}
+
+#[test]
+fn the_step_to_night_keeps_the_lease() {
+    let mut session = Session::new();
+    session.turn_on();
+    FakeTable::push_event(TOGGLE);
+
+    assert!(session.columns_at(1) > 0);
+    assert!(Session::released().is_empty());
+
+    FakeTable::push_event(TOGGLE);
+    assert_eq!(session.columns_at(2), 0);
     assert_eq!(Session::released(), [Capability::WorldDraw]);
 }
 

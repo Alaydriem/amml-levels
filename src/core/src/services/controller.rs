@@ -5,7 +5,7 @@ use crate::services::{
 };
 use crate::structs::draw::LabelStamp;
 use crate::structs::frame::{ColumnRequest, FrameStatus};
-use crate::structs::light::SurfaceSample;
+use crate::structs::light::{LightView, SurfaceSample};
 use crate::structs::manager::ManagerSignal;
 use crate::structs::marker::WorldDrawPlan;
 use crate::structs::telemetry::TelemetryReport;
@@ -20,10 +20,10 @@ const ORIGIN_SNAP: i32 = 16;
 // every part's quads) changes once in many blocks of walking
 const ORIGIN_REACH: i32 = 48;
 
-// the on/off state, the world lifecycle and the per-frame flow from scan requests to the draw list
+// the light view, the world lifecycle and the per-frame flow from scan requests to the draw list
 pub struct LevelsController {
     max_columns_per_frame: usize,
-    is_on: bool,
+    view: LightView,
     last_status: Option<FrameStatus>,
     planner: ScanPlanner,
     grid: LabelGrid,
@@ -72,7 +72,7 @@ impl LevelsController {
         telemetry.memory(core_bytes);
         Self {
             max_columns_per_frame: config.scan.max_columns_per_frame as usize,
-            is_on: false,
+            view: LightView::Off,
             last_status: None,
             planner,
             grid,
@@ -97,7 +97,7 @@ impl LevelsController {
 
     pub fn signal(&mut self, signal: ManagerSignal) {
         match signal {
-            ManagerSignal::TogglePressed => self.toggle(),
+            ManagerSignal::TogglePressed => self.step_view(),
             ManagerSignal::LeaseLost | ManagerSignal::LeaseSuspended => {
                 if !self.is_lease_hidden {
                     curia::info!("overlay hidden by the mod manager", { reason: format!("{signal:?}") });
@@ -109,9 +109,9 @@ impl LevelsController {
                 self.is_lease_hidden = false;
                 self.info.signal(signal);
                 self.mobs.signal(signal);
-                if self.is_on {
+                if self.is_on() {
                     curia::info!("overlay stopped by the mod manager", { reason: format!("{signal:?}") });
-                    self.set_on(false);
+                    self.set_view(LightView::Off);
                 }
             }
             ManagerSignal::InfoPressed => {
@@ -141,7 +141,7 @@ impl LevelsController {
     // when the markers have a plan. A hidden HUD leaves the label quads empty
     // unless `show_with_hidden_hud` is on.
     pub fn world_plan(&mut self) -> Option<WorldDrawPlan<'_>> {
-        let is_labels_shown = self.is_on && !self.is_lease_hidden;
+        let is_labels_shown = self.is_on() && !self.is_lease_hidden;
         let mut label_version = 0;
         if is_labels_shown {
             self.build_labels();
@@ -197,7 +197,7 @@ impl LevelsController {
     }
 
     pub fn wants_world_draw(&self) -> bool {
-        self.is_on || self.markers.is_active()
+        self.is_on() || self.markers.is_active()
     }
 
     pub fn world_timing(&mut self, build_us: f32, draw_us: f32, meshes_built: u32, quads_converted: u32) {
@@ -235,7 +235,7 @@ impl LevelsController {
             self.track_world(&status);
             self.last_status = Some(status);
             // a hidden HUD pauses the scan; the stored labels stay for when it comes back
-            if self.is_on && !status.hud_hidden && !self.is_lease_hidden {
+            if self.is_on() && !status.hud_hidden && !self.is_lease_hidden {
                 self.planner.plan(status.feet, dt as f32)
             } else {
                 &[]
@@ -253,7 +253,7 @@ impl LevelsController {
     }
 
     pub fn submit_column(&mut self, column: ColumnPos, samples: &[SurfaceSample]) {
-        if self.is_on {
+        if self.is_on() {
             self.grid.store(column, samples);
         }
     }
@@ -274,8 +274,9 @@ impl LevelsController {
         self.last_report
     }
 
+    // whether a light view is on
     pub fn is_on(&self) -> bool {
-        self.is_on
+        self.view != LightView::Off
     }
 
     // whether telemetry windows are being kept (the setting `telemetry`)
@@ -315,11 +316,12 @@ impl LevelsController {
             self.label_stamp = None;
             return;
         };
+        let sky_darken = self.view.sky_darken(status.sky_darken);
         let stamp = LabelStamp {
             grid_revision: self.grid.revision(),
             style_revision: self.style_revision,
             feet: status.feet,
-            sky_darken: status.sky_darken,
+            sky_darken,
             quarter: LabelMeshBuilder::quarter_for_yaw(status.yaw),
         };
         if self.label_stamp == Some(stamp) && self.label_version != 0 {
@@ -331,7 +333,7 @@ impl LevelsController {
         self.label_builds += 1;
         self.telemetry.label_build();
         self.label_origin = Self::origin_near(self.label_origin, status.feet);
-        let labels = self.builder.build(&self.grid, status.feet, status.sky_darken);
+        let labels = self.builder.build(&self.grid, status.feet, sky_darken);
         self.telemetry.labels(labels.len());
         self.label_version = self.mesh.build(labels, self.label_origin, status.yaw, scale);
     }
@@ -355,9 +357,9 @@ impl LevelsController {
                 self.info.leave_world();
             }
             self.is_lease_hidden = false;
-            if self.is_on {
+            if self.is_on() {
                 curia::info!("left the world, overlay off");
-                self.set_on(false);
+                self.set_view(LightView::Off);
             }
             return;
         }
@@ -367,7 +369,7 @@ impl LevelsController {
         }
     }
 
-    fn toggle(&mut self) {
+    fn step_view(&mut self) {
         let in_world = self.last_status.is_some_and(|status| status.in_world);
         if !in_world {
             curia::info!("toggle ignored: no world loaded");
@@ -376,13 +378,17 @@ impl LevelsController {
         if self.last_status.is_some_and(|status| status.menu_open) {
             return;
         }
-        self.set_on(!self.is_on);
+        self.set_view(self.view.next());
     }
 
-    fn set_on(&mut self, is_on: bool) {
-        self.is_on = is_on;
-        self.drop_labels();
-        curia::info!("overlay toggled", { on: is_on });
+    // the stored samples hold raw light, so a step from one light to the other keeps them
+    fn set_view(&mut self, view: LightView) {
+        let was_on = self.is_on();
+        self.view = view;
+        if self.is_on() != was_on {
+            self.drop_labels();
+        }
+        curia::info!("light view changed", { view: view.as_str() });
     }
 
     fn record_world(markers: &WorldMarkers, telemetry: &mut Telemetry) {

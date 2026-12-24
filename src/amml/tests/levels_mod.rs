@@ -166,6 +166,7 @@ fn the_toggle_off_releases_the_lease_and_frees_the_meshes() {
     assert_eq!(rig.game.live_meshes(), 1);
 
     rig.press(TOGGLE);
+    rig.press(TOGGLE);
     let canvas = rig.frame();
 
     assert_eq!(rig.lines("info levels: world draw lease released").len(), 1);

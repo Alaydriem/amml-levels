@@ -1,7 +1,7 @@
 // what a mod manager event means for the overlay
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ManagerSignal {
-    // the toggle keybind was pressed
+    // the light keybind was pressed: the next light view
     TogglePressed,
     // the chunk border keybind was pressed
     BordersPressed,

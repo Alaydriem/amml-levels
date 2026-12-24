@@ -16,7 +16,7 @@ claim "Hud" {
 }
 
 keybind "toggle" {
-  label       = "Toggle light levels"
+  label       = "Cycle light levels"
   default     = "F3+L"
   capability  = "WorldDraw"
   scope       = "Global"
@@ -87,7 +87,8 @@ section "keys" {
   title = "Keys"
 
   field "keys.toggle" {
-    label   = "Toggle light levels"
+    label   = "Cycle light levels"
+    help    = "Goes to the next view: current light, light at night, off"
     kind    = "chord"
     default = "F3+L"
     apply   = "Live"

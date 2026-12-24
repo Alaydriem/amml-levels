@@ -28,7 +28,7 @@ Hold <kbd>F3</kbd> and press a key. The keys can be changed on the mod manager's
 
 | Keys | Action |
 | --- | --- |
-| <kbd>F3</kbd> + <kbd>L</kbd> | Toggle light numbers |
+| <kbd>F3</kbd> + <kbd>L</kbd> | Cycle light numbers: current light, light at night, off |
 | <kbd>F3</kbd> + <kbd>G</kbd> | Cycle chunk borders: off, 1 chunk, 3×3 chunks |
 | <kbd>F3</kbd> + <kbd>J</kbd> | Drop a spawn sphere at your position |
 | <kbd>F3</kbd> + <kbd>Shift</kbd> + <kbd>J</kbd> | Remove the nearest spawn sphere |
@@ -47,6 +47,8 @@ Each spawnable block shows a number on its top face:
 | Green | 8–15 |
 
 The number is the light above the block at the current time of day, so open ground reads 15 at noon and lower at night. Numbers update within a quarter second when you place or break a light. They start off in each world.
+
+Press the key again to see the light each block has at full night, at any time of day. Open ground with no other light reads 4 in this view. At full night, both views show the same numbers. In the Nether and the End they are always the same. A third press turns the numbers off.
 
 ### Chunk borders
 
@@ -97,7 +99,7 @@ settings apply after a restart.
 
 | Setting | Default | Description |
 | --- | --- | --- |
-| `keys.toggle` | `"F3+L"` | Toggle light numbers |
+| `keys.toggle` | `"F3+L"` | Cycle light numbers |
 | `keys.borders` | `"F3+G"` | Cycle chunk borders |
 | `keys.sphere_drop` | `"F3+J"` | Drop a spawn sphere |
 | `keys.sphere_remove` | `"F3+Shift+J"` | Remove the nearest spawn sphere |

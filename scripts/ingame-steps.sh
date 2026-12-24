@@ -1,5 +1,6 @@
 # The steps of levels' in-game run, for amml's runner (docs/ingame.md in amml). F3+L takes the world draw lease; F3+G,
-# F3+J and F3+Alt+J build borders and spheres; a chat command changes the dimension and back; F3+L ends the lease.
+# F3+J and F3+Alt+J build borders and spheres; a chat command changes the dimension and back; F3+L shows the
+# night light, and once more ends the lease.
 # Set AMML_LEVELS_TELEMETRY_CONFIG to a levels config file to use it in place of the default `telemetry = true`.
 
 # the dimension rows are globals: ingame_play sets them, ingame_check reads them
@@ -82,6 +83,10 @@ ingame_play() {
   wait_line levels "levels: mesh built slot=border" 40 "$built_before" || true
   built_after=$(count_lines levels "levels: mesh built slot=border")
   dim_after=$(count_lines levels "dimension changed, rescanning")
+  echo "--- night light (F3+L)"
+  f3_chord 76
+  sleep 1
+  shot night_light
   echo "--- lease off (F3+L)"
   f3_chord 76
   wait_line levels "levels: world draw lease released" 15 || true
@@ -121,7 +126,7 @@ ingame_check() {
   if [ -f "$out_dir/off_before.png" ] && [ -f "$out_dir/lease_on.png" ]; then
     info "pixel (640,480)" "before the lease: $(pixel off_before); with the lease: $(pixel lease_on); after: $(pixel lease_off)"
   fi
-  for name in off_before lease_on lease_off; do
+  for name in off_before lease_on night_light lease_off; do
     [ -f "$out_dir/$name.png" ] && info "screenshot" "$out_dir/$name.png"
   done
   return 0

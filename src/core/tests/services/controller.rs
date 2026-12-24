@@ -1,5 +1,6 @@
 use levels_core::config::{LevelsConfig, ScanConfig};
 use levels_core::services::LevelsController;
+use levels_core::structs::draw::ColorQuad;
 use levels_core::structs::frame::FrameStatus;
 use levels_core::structs::info::{InfoNames, InfoSample, InfoTarget};
 use levels_core::structs::light::SurfaceSample;
@@ -18,7 +19,7 @@ impl Fixture {
         LevelsController::new(LevelsConfig::default())
     }
 
-    // true when the press flipped the overlay
+    // true when the press turned the overlay on or off
     fn press(controller: &mut LevelsController) -> bool {
         let was_on = controller.is_on();
         controller.signal(ManagerSignal::TogglePressed);
@@ -45,6 +46,24 @@ impl Fixture {
             Frames::feet().column(),
             &[Fixture::sample(Frames::feet().x, Frames::feet().y - 1, Frames::feet().z)],
         );
+    }
+
+    // open ground under the feet: no block light, full sky light
+    fn submit_sky_lit(controller: &mut LevelsController) {
+        let ground = Fixture::sample(Frames::feet().x, Frames::feet().y - 1, Frames::feet().z);
+        controller.submit_column(Frames::feet().column(), &[SurfaceSample { block_light: 0, sky_light: 15, ..ground }]);
+    }
+
+    // the current view on, over open ground, at a time of day with this sky darkness
+    fn sky_lit(sky_darken: u8) -> LevelsController {
+        let mut controller = Fixture::turned_on();
+        controller.frame(FrameStatus { sky_darken, ..Frames::in_world(1) });
+        Fixture::submit_sky_lit(&mut controller);
+        controller
+    }
+
+    fn label_mesh(controller: &mut LevelsController) -> Vec<ColorQuad> {
+        controller.world_plan().expect("labels on").label_quads.to_vec()
     }
 
     // the quads of the label mesh in this frame's plan; zero when the plan has none
@@ -94,14 +113,86 @@ impl Fixture {
 }
 
 #[test]
-fn toggle_turns_on_and_off() {
-    let mut controller = Fixture::controller();
-    controller.frame(Frames::in_world(0));
+fn toggle_steps_current_night_off() {
+    let mut controller = Fixture::sky_lit(0);
+    let day = Fixture::label_mesh(&mut controller);
 
-    assert!(Fixture::press(&mut controller));
+    controller.signal(ManagerSignal::TogglePressed);
     assert!(controller.is_on());
-    assert!(Fixture::press(&mut controller));
+    assert_ne!(Fixture::label_mesh(&mut controller), day);
+
+    controller.signal(ManagerSignal::TogglePressed);
     assert!(!controller.is_on());
+    assert!(controller.world_plan().is_none());
+
+    controller.signal(ManagerSignal::TogglePressed);
+    Fixture::submit_sky_lit(&mut controller);
+    assert_eq!(Fixture::label_mesh(&mut controller), day);
+}
+
+#[test]
+fn night_view_by_day_shows_the_labels_of_night() {
+    let mut at_noon = Fixture::sky_lit(0);
+    at_noon.signal(ManagerSignal::TogglePressed);
+    let mut at_midnight = Fixture::sky_lit(11);
+
+    let night = Fixture::label_mesh(&mut at_midnight);
+    assert!(!night.is_empty());
+    assert_eq!(Fixture::label_mesh(&mut at_noon), night);
+
+    at_midnight.signal(ManagerSignal::TogglePressed);
+    assert_eq!(Fixture::label_mesh(&mut at_midnight), night);
+}
+
+#[test]
+fn the_step_to_night_keeps_the_stored_labels() {
+    let mut controller = Fixture::sky_lit(0);
+    assert!(Fixture::label_quads(&mut controller) > 0);
+
+    controller.signal(ManagerSignal::TogglePressed);
+
+    assert!(Fixture::label_quads(&mut controller) > 0);
+    assert_eq!(controller.label_builds(), 2);
+}
+
+#[test]
+fn a_menu_blocks_the_step_to_night() {
+    let mut controller = Fixture::sky_lit(0);
+    let day = Fixture::label_mesh(&mut controller);
+
+    controller.frame(FrameStatus { menu_open: true, ..Frames::in_world(2) });
+    controller.signal(ManagerSignal::TogglePressed);
+    controller.frame(Frames::in_world(3));
+
+    assert_eq!(Fixture::label_mesh(&mut controller), day);
+}
+
+#[test]
+fn night_view_does_not_build_again_when_the_sky_darkens() {
+    let mut controller = Fixture::sky_lit(0);
+    controller.signal(ManagerSignal::TogglePressed);
+
+    for (index, sky_darken) in [(2, 0), (3, 5), (4, 11)] {
+        controller.frame(FrameStatus { sky_darken, ..Frames::in_world(index) });
+        controller.world_plan().expect("labels on");
+    }
+
+    assert_eq!(controller.label_builds(), 1);
+}
+
+#[test]
+fn a_world_leave_from_the_night_view_starts_again_at_current() {
+    let mut controller = Fixture::sky_lit(0);
+    let day = Fixture::label_mesh(&mut controller);
+    controller.signal(ManagerSignal::TogglePressed);
+
+    controller.frame(Frames::out_of_world(2));
+    assert!(!controller.is_on());
+    controller.frame(Frames::in_world(3));
+    controller.signal(ManagerSignal::TogglePressed);
+    Fixture::submit_sky_lit(&mut controller);
+
+    assert_eq!(Fixture::label_mesh(&mut controller), day);
 }
 
 #[test]
@@ -357,6 +448,7 @@ fn telemetry_counts_no_labels_while_off() {
     controller.frame(Frames::in_world(1));
     Fixture::submit_under_feet(&mut controller);
     assert!(Fixture::label_quads(&mut controller) > 0);
+    controller.signal(ManagerSignal::TogglePressed);
     assert!(Fixture::press(&mut controller));
 
     Fixture::run_window(&mut controller, 2);
