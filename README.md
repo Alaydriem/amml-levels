@@ -106,7 +106,7 @@ settings apply after a restart.
 | `keys.mobs` | `"F3+N"` | Cycle mob markers |
 | `borders.line_color` / `borders.center_color` | | RGBA colours, 0–1 |
 | `borders.edge_alpha` | `0.69` | Opacity of the chunk edges (0–1) |
-| `borders.slime_highlight` | `false` | Draw the borders of slime chunks in green |
+| `borders.slime_highlight` | `true` | Draw the borders of slime chunks in green (Overworld only) |
 | `borders.line_width` / `borders.edge_width` | `0.04` / `0.08` | Line and chunk edge width (half the width and half the alpha under Vibrant Visuals) |
 | `spheres.max_markers` | `16` | Most spheres at once (1–64) |
 | `spheres.show_distance` | `96.0` | Distance at which a sphere is drawn |

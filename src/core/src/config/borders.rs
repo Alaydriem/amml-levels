@@ -15,7 +15,7 @@ pub struct BordersConfig {
     pub center_color: [f32; 4],
     pub line_width: f32,
     pub edge_width: f32,
-    // borders beside a slime chunk are drawn green
+    // borders beside a slime chunk are drawn green in the Overworld
     pub slime_highlight: bool,
 }
 
@@ -27,7 +27,7 @@ impl Default for BordersConfig {
             center_color: [1.0, 1.0, 1.0, 0.6],
             line_width: DEFAULT_LINE_WIDTH,
             edge_width: DEFAULT_EDGE_WIDTH,
-            slime_highlight: false,
+            slime_highlight: true,
         }
     }
 }

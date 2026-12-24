@@ -20,7 +20,7 @@ impl Fixture {
     }
 
     fn gold_config() -> BordersConfig {
-        BordersConfig { center_color: [1.0, 0.784, 0.235, 0.376], ..BordersConfig::default() }
+        BordersConfig { center_color: [1.0, 0.784, 0.235, 0.376], slime_highlight: false, ..BordersConfig::default() }
     }
 
     fn gold_rgb() -> [u8; 3] {
@@ -329,5 +329,20 @@ fn every_wall_is_inset_toward_the_center_chunk() {
         } else {
             assert!(Fixture::near(plane, line - INSET));
         }
+    }
+}
+
+#[test]
+fn only_the_overworld_has_green_borders() {
+    for steps in [1, 2] {
+        let feet = Fixture::at(-8, 8);
+        let mut planner = Fixture::slime_planner(steps, true, feet);
+        assert!(planner.quads().iter().any(|q| q.rgba[..3] == SLIME_RGB));
+        for dimension in [1, 2] {
+            assert!(planner.update(feet, dimension));
+            assert!(planner.quads().iter().all(|q| q.rgba[..3] != SLIME_RGB), "in dimension {dimension}");
+        }
+        assert!(planner.update(feet, 0));
+        assert!(planner.quads().iter().any(|q| q.rgba[..3] == SLIME_RGB));
     }
 }

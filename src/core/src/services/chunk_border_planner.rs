@@ -5,6 +5,8 @@ use crate::structs::marker::BorderMode;
 use crate::structs::world::{BlockPos, DimensionRange};
 
 const CHUNK: i32 = 16;
+// the only dimension with slime chunks
+const OVERWORLD: i32 = 0;
 // the border covers the player's 16-block section and BAND_MARGIN blocks under and over it
 const BAND_MARGIN: i32 = 8;
 const BAND_HEIGHT: i32 = CHUNK + 2 * BAND_MARGIN;
@@ -105,7 +107,7 @@ impl ChunkBorderPlanner {
             z: (cz - radius) * CHUNK + half_width,
         };
         self.quads.clear();
-        self.mark_slime(cx, cz, radius);
+        self.mark_slime(cx, cz, radius, dimension);
         self.build(radius, band);
         self.center(half_width as f32, half_height as f32);
         self.built = Some(key);
@@ -242,8 +244,8 @@ impl ChunkBorderPlanner {
         }
     }
 
-    fn mark_slime(&mut self, cx: i32, cz: i32, radius: i32) {
-        let highlight = self.config.slime_highlight;
+    fn mark_slime(&mut self, cx: i32, cz: i32, radius: i32, dimension: i32) {
+        let highlight = self.config.slime_highlight && dimension == OVERWORLD;
         let size = (2 * radius + 1) as usize;
         for (ix, column) in self.slime.iter_mut().enumerate() {
             for (iz, cell) in column.iter_mut().enumerate() {

@@ -441,9 +441,9 @@ section "borders" {
 
   field "borders.slime_highlight" {
     label   = "Highlight slime chunks"
-    help    = "Draws the borders of slime chunks in green"
+    help    = "Draws the borders of slime chunks in green, in the Overworld only"
     kind    = "bool"
-    default = false
+    default = true
     apply   = "Live"
   }
 }
