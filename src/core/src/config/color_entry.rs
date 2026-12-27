@@ -1,7 +1,7 @@
 use serde::Deserialize;
 use serde::de::IgnoredAny;
 
-// one hand-written entry of `biome.colors`: a color, or a value that is not four numbers
+// one hand-written entry of `biome.colors` or `biome.line_colors`: a color, or a value that is not four numbers
 #[derive(Deserialize)]
 #[serde(untagged)]
 pub(crate) enum ColorEntry {

@@ -3,10 +3,11 @@ use std::collections::BTreeMap;
 use serde::de::IgnoredAny;
 use serde::{Deserialize, Deserializer};
 
-use super::BiomeConfig;
 use super::color_entry::ColorEntry;
+use crate::services::BiomePalette;
 
-// `biome.colors` as the settings file has it. A wrong entry is dropped, so it does not fail the other settings
+// `biome.colors` or `biome.line_colors` as the settings file has it. A wrong entry is
+// dropped, so it does not fail the other settings
 #[derive(Deserialize)]
 #[serde(untagged)]
 pub(crate) enum ColorTable {
@@ -15,8 +16,23 @@ pub(crate) enum ColorTable {
 }
 
 impl ColorTable {
+    pub(crate) fn read_tints<'de, D: Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<BTreeMap<String, [f32; 4]>, D::Error> {
+        Self::read(deserializer, BiomePalette::tints)
+    }
+
+    pub(crate) fn read_lines<'de, D: Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<BTreeMap<String, [f32; 4]>, D::Error> {
+        Self::read(deserializer, BiomePalette::lines)
+    }
+
     // a value that is no map gives the default colors
-    pub(crate) fn read<'de, D: Deserializer<'de>>(deserializer: D) -> Result<BTreeMap<String, [f32; 4]>, D::Error> {
+    fn read<'de, D: Deserializer<'de>>(
+        deserializer: D,
+        defaults: fn() -> BTreeMap<String, [f32; 4]>,
+    ) -> Result<BTreeMap<String, [f32; 4]>, D::Error> {
         Ok(match Self::deserialize(deserializer)? {
             Self::Entries(entries) => entries
                 .into_iter()
@@ -25,7 +41,7 @@ impl ColorTable {
                     ColorEntry::Wrong(_) => None,
                 })
                 .collect(),
-            Self::Wrong(_) => BiomeConfig::default().colors,
+            Self::Wrong(_) => defaults(),
         })
     }
 }

@@ -1,5 +1,5 @@
 use crate::config::BiomeConfig;
-use crate::services::BiomeCatalog;
+use crate::services::{BiomeCatalog, BiomePalette};
 use crate::structs::biome::{BiomeHighlight, BiomeKeyAction};
 use crate::structs::manager::ManagerSignal;
 
@@ -88,8 +88,13 @@ impl BiomeHighlighter {
 
     fn choice_of(config: &BiomeConfig) -> Option<BiomeHighlight> {
         let name = BiomeCatalog::NAMES.into_iter().find(|name| *name == config.target)?;
-        let [red, green, blue, _] = config.colors.get(name).copied().unwrap_or(BiomeConfig::DEFAULT_COLOR);
-        let byte = |channel: f32| (channel.clamp(0.0, 1.0) * 255.0).round() as u8;
-        Some(BiomeHighlight { name, color: [byte(red), byte(green), byte(blue)], lines: config.lines })
+        let default = BiomePalette::default_of(name);
+        let color = Self::bytes(config.colors.get(name).copied().unwrap_or(default.tint));
+        let line_color = Self::bytes(config.line_colors.get(name).copied().unwrap_or(default.line));
+        Some(BiomeHighlight { name, color, line_color, lines: config.lines })
+    }
+
+    fn bytes([red, green, blue, _]: [f32; 4]) -> [u8; 3] {
+        [red, green, blue].map(|channel| (channel.clamp(0.0, 1.0) * 255.0).round() as u8)
     }
 }

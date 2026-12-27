@@ -92,9 +92,12 @@ spawn spheres on, for example in Freecam.
 
 ### Biome highlight
 
-Select `biome.target` in the settings, then press <kbd>F3</kbd> + <kbd>B</kbd>. The blocks of that biome get a tint,
-violet by default. Each biome has its own color. A change takes effect after half a second, and the game then builds the chunks
-again. Turning the highlight off takes effect at once.
+Select `biome.target` in the settings, then press <kbd>F3</kbd> + <kbd>B</kbd>. The blocks of that biome get a tint
+and lines. Each biome has its own tint color and line color. The defaults are picked to show on its blocks, for example
+pink with white lines on green land and water, pink with dark blue lines on sand, and light blue with yellow lines
+in the Nether wastes. Change
+them with `Tint color` and `Line color` under the target biome. A change takes effect after
+half a second, and the game then builds the chunks again. Turning the highlight off takes effect at once.
 
 The key changes the `biome.highlight` setting, so the switch in the settings and the key show the same state. The key
 acts at once. With no target biome it changes nothing and plays a low sound.
@@ -165,7 +168,8 @@ settings apply after a restart.
 | `biome.highlight` | `false` | Tint the blocks of one biome |
 | `biome.target` | `"none"` | The biome to highlight, for example `"lush_caves"` |
 | `biome.lines` | `"flat"` | `"flat"`: outline flat surfaces. `"grid"`: 4 x 4 squares |
-| `biome.colors.<biome>` | `[0.8, 0.56, 1.0, 1.0]` | Tint color of each biome, RGBA, 0–1 (alpha is not used) |
+| `biome.colors.<biome>` | by biome | Tint color of each biome, RGBA, 0–1 (alpha is not used) |
+| `biome.line_colors.<biome>` | by biome | Line color of each biome, RGBA, 0–1 (alpha is not used) |
 | `show_with_hidden_hud` | `false` | Keep light numbers, chunk borders and spawn spheres on when the HUD is hidden |
 | `telemetry` | `false` | Log frame rate, cost and memory |
 | `memory_budget_mb` | `32` | Memory budget |

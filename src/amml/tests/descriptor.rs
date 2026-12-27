@@ -95,16 +95,32 @@ fn the_descriptor_lists_every_biome_of_the_catalog_and_one_color_each() {
     assert_eq!(BiomeCatalog::label("lush_caves"), "Lush caves");
     assert_eq!(BiomeCatalog::label("hell"), "Nether wastes");
 
-    let colors = &fields[3..];
-    assert_eq!(colors.len(), BiomeCatalog::NAMES.len());
-    for (field, name) in colors.iter().copied().map(|field| (field, field.path.trim_start_matches("biome.colors."))) {
+    let pairs = &fields[3..];
+    assert_eq!(pairs.len(), BiomeCatalog::NAMES.len() * 2);
+    let defaults = BiomeConfig::default();
+    let mut names = Vec::new();
+    for pair in pairs.chunks(2) {
+        let name = pair[0].path.trim_start_matches("biome.colors.");
         assert!(BiomeCatalog::contains(name), "{name} is not in the catalog");
-        assert_eq!(field.label, "Tint color");
-        assert_eq!(field.kind, FieldKind::Color { alpha: false, encoding: ColorEncoding::FloatArray4 });
-        let rule = field.show_when.as_ref().map(|rule| (rule.field.as_str(), rule.equals.as_str()));
-        assert_eq!(rule, Some(("biome.target", Some(name))), "{}", field.path);
+        names.push(name);
+        let expected = [
+            (format!("biome.colors.{name}"), "Tint color", defaults.colors[name]),
+            (format!("biome.line_colors.{name}"), "Line color", defaults.line_colors[name]),
+        ];
+        for (field, (path, label, color)) in pair.iter().zip(expected) {
+            assert_eq!(field.path, path);
+            assert_eq!(field.label, label);
+            assert_eq!(field.kind, FieldKind::Color { alpha: false, encoding: ColorEncoding::FloatArray4 });
+            let rule = field.show_when.as_ref().map(|rule| (rule.field.as_str(), rule.equals.as_str()));
+            assert_eq!(rule, Some(("biome.target", Some(name))), "{}", field.path);
+            let written: Vec<f32> = field
+                .default
+                .as_array()
+                .map(|channels| channels.iter().filter_map(|channel| channel.as_f64()).map(|c| c as f32).collect())
+                .unwrap_or_default();
+            assert_eq!(written, color, "{}", field.path);
+        }
     }
-    let mut names: Vec<&str> = colors.iter().map(|field| field.path.trim_start_matches("biome.colors.")).collect();
     names.sort_unstable();
     names.dedup();
     assert_eq!(names.len(), BiomeCatalog::NAMES.len());

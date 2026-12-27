@@ -37,6 +37,7 @@ impl BiomeTinter {
         let spec = wanted.zip(biome.as_deref()).map(|(highlight, biome)| BiomeTintSpec {
             biome,
             color: highlight.color,
+            line_color: highlight.line_color,
             lines: match highlight.lines {
                 BiomeLines::Flat => TintLines::Flat,
                 BiomeLines::Grid => TintLines::Grid,

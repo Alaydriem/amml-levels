@@ -10,6 +10,8 @@ use crate::support::runtime_rig::RuntimeRig;
 
 const LUSH: &str = "biome {\n  highlight = true\n  target = \"lush_caves\"\n}\n";
 const VIOLET: [u8; 3] = [204, 143, 255];
+const WHITE: [u8; 3] = [255, 255, 255];
+const YELLOW: [u8; 3] = [255, 225, 74];
 
 struct Fixture;
 
@@ -26,15 +28,15 @@ impl Fixture {
     }
 
     fn lush() -> Option<BiomeHighlight> {
-        Some(BiomeHighlight { name: "lush_caves", color: VIOLET, lines: BiomeLines::Grid })
+        Some(BiomeHighlight { name: "lush_caves", color: VIOLET, line_color: YELLOW, lines: BiomeLines::Grid })
     }
 
     fn lines(game: &FakeGame) -> Vec<String> {
         game.logs().into_iter().filter(|line| line.contains("levels: biome highlight")).collect()
     }
 
-    fn held(lines: TintLines) -> Option<(String, [u8; 3], TintLines)> {
-        Some(("minecraft:lush_caves".to_string(), VIOLET, lines))
+    fn held(line_color: [u8; 3], lines: TintLines) -> Option<(String, [u8; 3], [u8; 3], TintLines)> {
+        Some(("minecraft:lush_caves".to_string(), VIOLET, line_color, lines))
     }
 }
 
@@ -47,7 +49,7 @@ fn the_loader_is_called_only_for_a_change() {
     tinter.tick(None);
     tinter.tick(Fixture::lush());
     tinter.tick(Fixture::lush());
-    assert_eq!(game.biome_tint(), Fixture::held(TintLines::Grid));
+    assert_eq!(game.biome_tint(), Fixture::held(YELLOW, TintLines::Grid));
     tinter.tick(None);
     tinter.tick(None);
 
@@ -69,7 +71,7 @@ fn not_ready_is_tried_again() {
     game.open_gate();
     tinter.tick(Fixture::lush());
 
-    assert_eq!(game.biome_tint(), Fixture::held(TintLines::Grid));
+    assert_eq!(game.biome_tint(), Fixture::held(YELLOW, TintLines::Grid));
 }
 
 #[test]
@@ -86,14 +88,14 @@ fn a_refused_tint_is_logged_once_and_tried_at_the_next_change() {
     assert_eq!(Fixture::lines(&game).len(), 1);
 
     tinter.tick(Fixture::lush().map(|lush| BiomeHighlight { lines: BiomeLines::Flat, ..lush }));
-    assert_eq!(game.biome_tint(), Fixture::held(TintLines::Flat));
+    assert_eq!(game.biome_tint(), Fixture::held(YELLOW, TintLines::Flat));
 }
 
 #[test]
 fn the_highlight_needs_no_overlay_and_no_lease() {
     let rig = RuntimeRig::new(LUSH);
 
-    assert_eq!(rig.game.biome_tint(), Fixture::held(TintLines::Flat));
+    assert_eq!(rig.game.biome_tint(), Fixture::held(WHITE, TintLines::Flat));
     assert!(LevelsRig::acquired().is_empty());
 }
 
@@ -115,7 +117,7 @@ fn a_mod_disabled_in_the_manager_clears_the_biome_tint_until_it_is_enabled() {
     assert_eq!(rig.game.biome_tint(), None);
 
     rig.push(ModEvent::Enabled);
-    assert_eq!(rig.game.biome_tint(), Fixture::held(TintLines::Flat));
+    assert_eq!(rig.game.biome_tint(), Fixture::held(WHITE, TintLines::Flat));
 }
 
 #[test]
@@ -132,4 +134,13 @@ fn without_the_area_nothing_is_called_and_the_labels_still_work() {
     assert_eq!(rig.lines("warn levels: biome highlight"), ["warn levels: biome highlight not available"]);
     assert!(rig.lines("info levels: biome highlight").is_empty());
     assert_eq!(rig.lines("info levels: mesh built slot=label").len(), 1);
+}
+
+#[test]
+fn the_saved_line_color_of_the_target_reaches_the_loader() {
+    let rig = RuntimeRig::new(
+        "biome {\n  highlight = true\n  target = \"lush_caves\"\n  line_colors {\n    lush_caves = [1, 0, 0, 1]\n  }\n}\n",
+    );
+
+    assert_eq!(rig.game.biome_tint(), Fixture::held([255, 0, 0], TintLines::Flat));
 }

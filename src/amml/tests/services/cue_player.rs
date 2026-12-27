@@ -58,3 +58,52 @@ fn a_biome_sound_device_that_hangs_does_not_block_the_stop() {
         std::thread::yield_now();
     }
 }
+
+#[test]
+fn a_sound_whose_first_open_fails_plays_after_one_more_open() {
+    let output = FakeCueOutput { failed_opens: 1, ..FakeCueOutput::default() };
+    let (opens, plays) = (Arc::clone(&output.opens), Arc::clone(&output.plays));
+    let player = CuePlayer::start(output);
+
+    player.play();
+    drop(player);
+
+    assert_eq!((opens.load(Ordering::SeqCst), plays.load(Ordering::SeqCst)), (2, 1));
+}
+
+#[test]
+fn a_sound_on_a_lost_output_plays_after_a_new_open() {
+    let output = FakeCueOutput { failed_plays: 1, ..FakeCueOutput::default() };
+    let (opens, plays) = (Arc::clone(&output.opens), Arc::clone(&output.plays));
+    let player = CuePlayer::start(output);
+
+    player.play();
+    drop(player);
+
+    assert_eq!((opens.load(Ordering::SeqCst), plays.load(Ordering::SeqCst)), (2, 1));
+}
+
+#[test]
+fn a_sound_that_fails_twice_is_dropped_after_two_opens() {
+    let output = FakeCueOutput { fails: true, ..FakeCueOutput::default() };
+    let (opens, plays) = (Arc::clone(&output.opens), Arc::clone(&output.plays));
+    let player = CuePlayer::start(output);
+
+    player.play();
+    drop(player);
+
+    assert_eq!((opens.load(Ordering::SeqCst), plays.load(Ordering::SeqCst)), (2, 0));
+}
+
+#[test]
+fn the_sound_after_a_dropped_one_tries_again() {
+    let output = FakeCueOutput { failed_opens: 2, ..FakeCueOutput::default() };
+    let (opens, plays) = (Arc::clone(&output.opens), Arc::clone(&output.plays));
+    let player = CuePlayer::start(output);
+
+    player.play();
+    player.play();
+    drop(player);
+
+    assert_eq!((opens.load(Ordering::SeqCst), plays.load(Ordering::SeqCst)), (3, 1));
+}

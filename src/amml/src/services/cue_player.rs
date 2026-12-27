@@ -52,27 +52,44 @@ impl CuePlayer {
         // one warning for a run of failures; a success resets it
         let mut warned = false;
         while receiver.recv().is_ok() {
-            let opened = match format {
-                Some(known) => Ok(known),
-                None => output.open(),
-            };
-            let played = opened.and_then(|(rate, channels)| {
-                format = Some((rate, channels));
-                output.play(BlockedTone::samples(rate, channels))
+            // a sound that fails is tried once more at once, on a new output
+            let played = Self::attempt(&mut output, &mut format).or_else(|first| {
+                match Self::attempt(&mut output, &mut format) {
+                    Ok(()) => {
+                        curia::info!("sound played on a new output", { first_try: first });
+                        Ok(())
+                    }
+                    Err(second) => Err((first, second)),
+                }
             });
             match played {
                 Ok(()) => warned = false,
-                Err(error) => {
+                Err((first, second)) => {
                     if !warned {
                         warned = true;
-                        curia::warn!("sound could not be played", { error: error });
+                        curia::warn!("sound could not be played", { first_try: first, second_try: second });
                     }
-                    output.close();
-                    format = None;
                 }
             }
         }
         output.close();
+    }
+
+    // plays the tone once, opening the output when `format` is empty; a failure closes the output
+    fn attempt<O: CueOutput>(output: &mut O, format: &mut Option<(u32, u16)>) -> Result<(), String> {
+        let opened = match *format {
+            Some(known) => Ok(known),
+            None => output.open(),
+        };
+        let played = opened.and_then(|(rate, channels)| {
+            *format = Some((rate, channels));
+            output.play(BlockedTone::samples(rate, channels))
+        });
+        if played.is_err() {
+            output.close();
+            *format = None;
+        }
+        played
     }
 }
 

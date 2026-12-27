@@ -1,6 +1,7 @@
 pub mod actor_kinds;
 pub mod biome_catalog;
 pub mod biome_highlighter;
+pub mod biome_palette;
 pub mod chunk_border_planner;
 pub mod controller;
 pub mod digit_font;
@@ -28,6 +29,7 @@ pub mod world_markers;
 pub use actor_kinds::ActorKinds;
 pub use biome_catalog::BiomeCatalog;
 pub use biome_highlighter::BiomeHighlighter;
+pub use biome_palette::BiomePalette;
 pub use chunk_border_planner::ChunkBorderPlanner;
 pub use controller::LevelsController;
 pub use digit_font::DigitFont;

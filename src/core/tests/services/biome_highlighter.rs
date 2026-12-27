@@ -16,8 +16,18 @@ impl Fixture {
         config
     }
 
+    fn lined(target: &str, color: [f32; 4]) -> BiomeConfig {
+        let mut config = Self::config(target);
+        config.line_colors.insert(target.to_string(), color);
+        config
+    }
+
     fn violet(name: &'static str) -> BiomeHighlight {
-        BiomeHighlight { name, color: [204, 143, 255], lines: BiomeLines::Flat }
+        BiomeHighlight { name, color: [204, 143, 255], line_color: [255, 255, 255], lines: BiomeLines::Flat }
+    }
+
+    fn deep_dark() -> BiomeHighlight {
+        BiomeHighlight { color: [224, 176, 255], line_color: [255, 225, 74], ..Self::violet("deep_dark") }
     }
 }
 
@@ -57,6 +67,7 @@ fn a_change_of_each_biome_setting_waits() {
         Fixture::config("deep_dark"),
         BiomeConfig { lines: BiomeLines::Grid, ..start.clone() },
         Fixture::colored("lush_caves", [1.0, 0.0, 0.0, 1.0]),
+        Fixture::lined("lush_caves", [1.0, 0.0, 0.0, 1.0]),
     ];
     for change in changes {
         let mut highlighter = BiomeHighlighter::new(&start);
@@ -122,7 +133,7 @@ fn a_change_of_another_setting_does_not_start_the_wait_again() {
     assert_eq!(highlighter.wanted(), Some(Fixture::violet("lush_caves")));
     highlighter.frame(10.5);
 
-    assert_eq!(highlighter.wanted(), Some(Fixture::violet("deep_dark")));
+    assert_eq!(highlighter.wanted(), Some(Fixture::deep_dark()));
 }
 
 #[test]
@@ -142,7 +153,7 @@ fn a_change_back_to_the_first_value_drops_the_wait() {
     highlighter.frame(20.25);
     assert_eq!(highlighter.wanted(), Some(Fixture::violet("lush_caves")));
     highlighter.frame(20.5);
-    assert_eq!(highlighter.wanted(), Some(Fixture::violet("deep_dark")));
+    assert_eq!(highlighter.wanted(), Some(Fixture::deep_dark()));
 }
 
 #[test]
@@ -194,5 +205,26 @@ fn a_saved_biome_key_press_takes_the_target_that_still_waits() {
 
     highlighter.saved(true);
 
-    assert_eq!(highlighter.wanted(), Some(Fixture::violet("deep_dark")));
+    assert_eq!(highlighter.wanted(), Some(Fixture::deep_dark()));
+}
+
+#[test]
+fn a_changed_line_color_counts_after_the_wait() {
+    let mut highlighter = BiomeHighlighter::new(&Fixture::config("lush_caves"));
+
+    highlighter.apply_config(&Fixture::lined("lush_caves", [1.0, 0.0, 0.0, 1.0]));
+    highlighter.frame(10.0);
+    highlighter.frame(10.5);
+
+    let red = BiomeHighlight { line_color: [255, 0, 0], ..Fixture::violet("lush_caves") };
+    assert_eq!(highlighter.wanted(), Some(red));
+}
+
+#[test]
+fn a_biome_with_no_entry_gets_its_own_default_pair() {
+    let mut config = Fixture::config("deep_dark");
+    config.colors.clear();
+    config.line_colors.clear();
+
+    assert_eq!(BiomeHighlighter::new(&config).wanted(), Some(Fixture::deep_dark()));
 }
