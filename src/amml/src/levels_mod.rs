@@ -57,6 +57,9 @@ impl AmmlMod for LevelsMod {
             optional area Area::RENDER_WORLD_CANVAS.at(3);
             optional area Area::WORLD_ACTORS_IN.at(2);
         }
+        feature "biome" {
+            optional area Area::RENDER_BIOME_TINT;
+        }
     };
 
     fn enable(ctx: &Ctx) -> Result<(), ApiError> {

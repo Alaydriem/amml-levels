@@ -1,4 +1,5 @@
 use amml_api::Logger;
+use levels_core::structs::biome::BiomeLines;
 use levels_core::structs::info::InfoMode;
 use levels_core::structs::mobs::MobMode;
 
@@ -98,6 +99,26 @@ impl LevelsLog {
 
     pub fn info_hidden(&self) {
         self.log.info("levels: info hidden", &[]);
+    }
+
+    pub fn biome_highlight(&self, biome: &str, lines: BiomeLines) {
+        let lines = match lines {
+            BiomeLines::Flat => "flat",
+            BiomeLines::Grid => "grid",
+        };
+        self.log.info("levels: biome highlight", &[("biome", biome), ("lines", lines)]);
+    }
+
+    pub fn biome_highlight_off(&self) {
+        self.log.info("levels: biome highlight off", &[]);
+    }
+
+    pub fn biome_highlight_unavailable(&self) {
+        self.log.warn("levels: biome highlight not available", &[]);
+    }
+
+    pub fn biome_highlight_refused(&self, error: &str) {
+        self.log.warn("levels: biome highlight refused", &[("error", error)]);
     }
 
     pub fn mobs_mode(&self, mode: MobMode) {

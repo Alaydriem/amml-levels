@@ -1,4 +1,4 @@
-use crate::services::{InfoDrawer, InfoReader, MobScanner, ScanDriver, WorldDrawer};
+use crate::services::{BiomeTinter, CuePlayer, InfoDrawer, InfoReader, MobScanner, ScanDriver, WorldDrawer};
 use crate::types::LinkStage;
 
 // everything behind the lock of the runtime
@@ -9,6 +9,9 @@ pub struct LevelsState {
     pub info: InfoReader,
     pub mobs: MobScanner,
     pub hud: InfoDrawer,
+    pub tinter: BiomeTinter,
+    // the sound thread, while the mod is enabled
+    pub cue: Option<CuePlayer>,
     // whether the last tick saw the info panel shown, to log a change once
     pub info_shown: bool,
     // whether the last tick saw a world loaded

@@ -117,7 +117,9 @@ impl InfoPanel {
             | ManagerSignal::MobsPressed
             | ManagerSignal::LeaseLost
             | ManagerSignal::LeaseSuspended
-            | ManagerSignal::LeaseRestored => {}
+            | ManagerSignal::LeaseRestored
+            | ManagerSignal::BiomePressed
+            | ManagerSignal::Enabled => {}
         }
         if !was_shown && self.is_shown() {
             self.last_refresh = None;

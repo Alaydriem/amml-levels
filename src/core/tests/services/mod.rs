@@ -1,4 +1,5 @@
 mod actor_kinds;
+mod biome_highlighter;
 mod chunk_border_planner;
 mod controller;
 mod digit_font;

@@ -1,4 +1,7 @@
+pub mod biome;
 pub mod borders;
+mod color_entry;
+mod color_table;
 pub mod info;
 pub mod label;
 pub mod levels;
@@ -7,6 +10,7 @@ pub mod mobs;
 pub mod scan;
 pub mod spheres;
 
+pub use biome::BiomeConfig;
 pub use borders::BordersConfig;
 pub use info::{InfoConfig, MAX_ENTITY_RADIUS};
 pub use label::LabelConfig;

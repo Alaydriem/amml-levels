@@ -1,13 +1,19 @@
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+use alaydriem_levels::services::CuePlayer;
+use amm_abi::types::AmmStatus;
 use amm_client::test_support::FakeTable;
 use amm_core::structs::descriptor::Capability;
-use amm_core::structs::event::ModEvent;
+use amm_core::structs::event::{KeybindPhase, ModEvent};
 use amm_core::structs::lease::AcquireOutcome;
 use amm_core::structs::registry::ModIndex;
 use amml_api::testing::FakeClient;
 
 use levels_core::structs::mobs::MobMode;
 
-use crate::support::levels_rig::{INFO, LevelsRig, MOBS};
+use crate::support::fake_cue_output::FakeCueOutput;
+use crate::support::levels_rig::{BIOME, INFO, LevelsRig, MOBS};
 use crate::support::runtime_rig::RuntimeRig;
 
 #[test]
@@ -201,4 +207,137 @@ fn disabling_the_mod_in_the_manager_turns_the_markers_off() {
 
     rig.press(MOBS);
     assert_eq!(Fixture::acquired(), 2);
+}
+
+// the biome key: what it saves, what the game is asked to tint and what is heard
+struct BiomeRig {
+    rig: RuntimeRig,
+    plays: Arc<AtomicUsize>,
+}
+
+impl BiomeRig {
+    const OFF: &str = "biome {\n  highlight = false\n  target = \"lush_caves\"\n}\n";
+    const NO_TARGET: &str = "biome {\n  highlight = true\n  target = \"none\"\n}\n";
+
+    fn new(config: &str) -> Self {
+        Self::with_output(config, FakeCueOutput::default())
+    }
+
+    fn with_output(config: &str, output: FakeCueOutput) -> Self {
+        let rig = RuntimeRig::new(config);
+        let plays = Arc::clone(&output.plays);
+        rig.runtime.inspect(|state| state.cue = Some(CuePlayer::start(output)));
+        Self { rig, plays }
+    }
+
+    fn saved() -> Vec<(String, String)> {
+        FakeTable::with(|state| {
+            state.settings.iter().map(|call| (call.path.clone(), call.expression.trim().to_string())).collect()
+        })
+    }
+
+    fn highlight(value: &str) -> (String, String) {
+        ("biome.highlight".to_string(), value.to_string())
+    }
+
+    fn tinted(&self) -> bool {
+        self.rig.game.biome_tint().is_some()
+    }
+
+    // ends the sound thread, which plays what is queued first
+    fn sounds(&self) -> usize {
+        self.rig.runtime.inspect(|state| state.cue = None);
+        self.plays.load(Ordering::SeqCst)
+    }
+}
+
+#[test]
+fn the_biome_key_turns_the_highlight_on_and_off_and_saves_it() {
+    let biome = BiomeRig::new(BiomeRig::OFF);
+
+    biome.rig.press(BIOME);
+    assert_eq!(BiomeRig::saved(), [BiomeRig::highlight("true")]);
+    assert!(biome.tinted(), "a key press counts at once");
+
+    biome.rig.press(BIOME);
+    assert_eq!(BiomeRig::saved(), [BiomeRig::highlight("true"), BiomeRig::highlight("false")]);
+    assert!(!biome.tinted());
+    assert!(LevelsRig::acquired().is_empty());
+    assert_eq!(biome.sounds(), 0);
+}
+
+#[test]
+fn two_biome_key_presses_in_one_tick_both_count() {
+    let biome = BiomeRig::new(BiomeRig::OFF);
+
+    FakeTable::push_event(ModEvent::Keybind { action: BIOME, phase: KeybindPhase::Pressed });
+    biome.rig.press(BIOME);
+
+    assert_eq!(BiomeRig::saved(), [BiomeRig::highlight("true"), BiomeRig::highlight("false")]);
+    assert!(!biome.tinted());
+}
+
+#[test]
+fn the_biome_key_with_no_target_saves_nothing_and_sounds_once() {
+    let biome = BiomeRig::new(BiomeRig::NO_TARGET);
+
+    biome.rig.press(BIOME);
+    biome.rig.tick();
+
+    assert!(BiomeRig::saved().is_empty());
+    assert!(!biome.tinted());
+    assert_eq!(biome.sounds(), 1);
+}
+
+#[test]
+fn a_biome_sound_that_cannot_be_played_changes_nothing() {
+    let biome = BiomeRig::with_output(BiomeRig::NO_TARGET, FakeCueOutput { fails: true, ..FakeCueOutput::default() });
+
+    biome.rig.press(BIOME);
+    biome.rig.tick();
+
+    assert!(BiomeRig::saved().is_empty());
+    assert!(!biome.tinted());
+    assert_eq!(biome.sounds(), 0);
+}
+
+#[test]
+fn a_biome_key_press_that_cannot_be_saved_changes_nothing() {
+    let biome = BiomeRig::new(BiomeRig::OFF);
+    FakeTable::with(|state| state.set_setting_status = AmmStatus::Unsupported);
+
+    biome.rig.press(BIOME);
+    assert!(!biome.tinted());
+
+    FakeTable::with(|state| state.set_setting_status = AmmStatus::Ok);
+    biome.rig.press(BIOME);
+    assert!(biome.tinted());
+    assert_eq!(BiomeRig::saved(), [BiomeRig::highlight("true"), BiomeRig::highlight("true")]);
+}
+
+#[test]
+fn the_biome_key_does_nothing_with_no_world_or_while_disabled() {
+    let biome = BiomeRig::new(BiomeRig::OFF);
+
+    biome.rig.set_client(FakeClient::default());
+    biome.rig.tick();
+    biome.rig.press(BIOME);
+    biome.rig.set_client(LevelsRig::in_world());
+    biome.rig.tick();
+    biome.rig.push(ModEvent::Disabled);
+    biome.rig.press(BIOME);
+
+    assert!(BiomeRig::saved().is_empty());
+    assert_eq!(biome.sounds(), 0);
+}
+
+#[test]
+fn disabling_the_mod_ends_the_biome_sound_thread() {
+    let output = FakeCueOutput::default();
+    let closed = Arc::clone(&output.closed);
+    let biome = BiomeRig::with_output(BiomeRig::OFF, output);
+
+    biome.rig.runtime.detach();
+
+    assert!(closed.load(Ordering::SeqCst));
 }

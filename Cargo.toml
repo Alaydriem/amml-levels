@@ -17,13 +17,28 @@ tempfile = "3.27.0"
 curia = "=0.2.2"
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
 hcl-rs = "=0.19.8"
+rodio = "=0.22.2"
 levels-core = { path = "src/core" }
 # AMML and the mod manager at release tag 26.63.8
 amm-client = { git = "https://github.com/Alaydriem/amml-modmanager.git", tag = "26.71.3", default-features = false, features = ["egui"] }
 egui = { version = "=0.37.0", default-features = false, features = ["default_fonts"] }
 amm-core = { git = "https://github.com/Alaydriem/amml-modmanager.git", tag = "26.71.3" }
+amm-abi = { git = "https://github.com/Alaydriem/amml-modmanager.git", tag = "26.71.3" }
 amml-api = { git = "https://github.com/Alaydriem/amml.git", tag = "26.71.2" }
 
 [workspace.lints.clippy]
 unwrap_used = "deny"
 expect_used = "deny"
+
+# for local builds against the sibling folders
+[patch."https://github.com/Alaydriem/amml.git"]
+amml-api = { path = "../amml/sdk/api" }
+amml-abi = { path = "../amml/loader/abi" }
+amml-ui = { path = "../amml/ui/kit" }
+amml-i18n = { path = "../amml/i18n/runtime" }
+amml-hub-protocol = { path = "../amml/hub/protocol" }
+
+[patch."https://github.com/Alaydriem/amml-modmanager.git"]
+amm-client = { path = "../modmanager/crates/amm-client" }
+amm-core = { path = "../modmanager/crates/amm-core" }
+amm-abi = { path = "../modmanager/crates/amm-abi" }

@@ -1,8 +1,9 @@
 use crate::config::LevelsConfig;
 use crate::services::{
-    DrawListBuilder, InfoPanel, LabelGrid, LabelMeshBuilder, LightClassifier, MobView, ScanPlanner, Telemetry,
-    WorldMarkers,
+    BiomeHighlighter, DrawListBuilder, InfoPanel, LabelGrid, LabelMeshBuilder, LightClassifier, MobView, ScanPlanner,
+    Telemetry, WorldMarkers,
 };
+use crate::structs::biome::{BiomeHighlight, BiomeKeyAction};
 use crate::structs::draw::LabelStamp;
 use crate::structs::frame::{ColumnRequest, FrameStatus};
 use crate::structs::light::{LightView, SurfaceSample};
@@ -32,6 +33,9 @@ pub struct LevelsController {
     markers: WorldMarkers,
     info: InfoPanel,
     mobs: MobView,
+    biome: BiomeHighlighter,
+    // what the last press of the biome key asks for, until the host takes it
+    biome_action: Option<BiomeKeyAction>,
     is_lease_hidden: bool,
     show_with_hidden_hud: bool,
     telemetry: Telemetry,
@@ -56,6 +60,7 @@ impl LevelsController {
         let planner = ScanPlanner::new(&config.scan);
         let info = InfoPanel::new(&config.info, config.light, &config.label);
         let mobs = MobView::new(&config.mobs);
+        let biome = BiomeHighlighter::new(&config.biome);
         let grid = LabelGrid::new(config.scan.radius);
         let builder = DrawListBuilder::new(&config.scan, config.label, LightClassifier::new(config.light));
         let mesh = LabelMeshBuilder::new(builder.max_labels());
@@ -81,6 +86,8 @@ impl LevelsController {
             markers,
             info,
             mobs,
+            biome,
+            biome_action: None,
             is_lease_hidden: false,
             show_with_hidden_hud: config.show_with_hidden_hud,
             telemetry,
@@ -96,6 +103,7 @@ impl LevelsController {
     }
 
     pub fn signal(&mut self, signal: ManagerSignal) {
+        self.biome.signal(signal);
         match signal {
             ManagerSignal::TogglePressed => self.step_view(),
             ManagerSignal::LeaseLost | ManagerSignal::LeaseSuspended => {
@@ -124,6 +132,11 @@ impl LevelsController {
                     self.mobs.signal(signal);
                 }
             }
+            ManagerSignal::BiomePressed => {
+                if self.is_in_world() && !self.last_status.is_some_and(|status| status.menu_open) {
+                    self.biome_action = self.biome.key();
+                }
+            }
             ManagerSignal::InfoReleased => self.info.signal(signal),
             ManagerSignal::HudLeaseLost | ManagerSignal::HudLeaseRestored => {
                 self.info.signal(signal);
@@ -132,7 +145,8 @@ impl LevelsController {
             ManagerSignal::BordersPressed
             | ManagerSignal::SphereDropPressed
             | ManagerSignal::SphereRemovePressed
-            | ManagerSignal::SphereClearPressed => {}
+            | ManagerSignal::SphereClearPressed
+            | ManagerSignal::Enabled => {}
         }
         self.markers.signal(signal, self.last_status);
     }
@@ -192,6 +206,21 @@ impl LevelsController {
         &mut self.mobs
     }
 
+    // the biome the game is asked to highlight; None when nothing is
+    pub fn biome_highlight(&self) -> Option<BiomeHighlight> {
+        self.biome.wanted()
+    }
+
+    // what the last press of the biome key asks for, once
+    pub fn take_biome_action(&mut self) -> Option<BiomeKeyAction> {
+        self.biome_action.take()
+    }
+
+    // the host saved the highlight switch after a press of the key
+    pub fn biome_saved(&mut self, is_on: bool) {
+        self.biome.saved(is_on);
+    }
+
     pub fn is_lease_hidden(&self) -> bool {
         self.is_lease_hidden
     }
@@ -215,6 +244,7 @@ impl LevelsController {
         self.telemetry.set_enabled(config.telemetry);
         self.markers.apply_config(config.borders, config.spheres);
         self.mobs.apply_config(&config.mobs);
+        self.biome.apply_config(&config.biome);
     }
 
     // the graphics mode the host renders with. Under Vibrant Visuals translucent area builds up over frames, so the
@@ -241,6 +271,7 @@ impl LevelsController {
                 &[]
             }
         };
+        self.biome.frame(status.time_seconds);
         self.markers.frame(&status);
         self.mobs.frame(&status);
         Self::record_world(&self.markers, &mut self.telemetry);

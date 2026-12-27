@@ -1,5 +1,6 @@
 use amm_client::link::LinkState;
 use levels_core::services::{InfoPanel, LevelsController, MobView};
+use levels_core::structs::biome::BiomeHighlight;
 use levels_core::structs::frame::{ColumnRequest, FrameStatus};
 use levels_core::structs::light::SurfaceSample;
 use levels_core::structs::marker::WorldDrawPlan;
@@ -40,6 +41,11 @@ impl Overlay {
         self.columns.len()
     }
 
+    // whether a key press was refused since the last call, so the player is to hear it
+    pub fn take_refusal(&mut self) -> bool {
+        self.session.take_refusal()
+    }
+
     pub fn column(&self, index: usize) -> Option<ColumnRequest> {
         self.columns.get(index).copied()
     }
@@ -70,6 +76,10 @@ impl Overlay {
 
     pub fn world_timing(&mut self, build_us: f32, draw_us: f32, meshes_built: u32, quads_converted: u32) {
         self.controller.world_timing(build_us, draw_us, meshes_built, quads_converted);
+    }
+
+    pub fn biome_highlight(&self) -> Option<BiomeHighlight> {
+        self.controller.biome_highlight()
     }
 
     pub fn is_in_world(&self) -> bool {

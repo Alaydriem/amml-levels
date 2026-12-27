@@ -19,8 +19,10 @@ amm-client.workspace = true
 amm-core.workspace = true
 curia.workspace = true
 egui.workspace = true
+rodio.workspace = true
 
 [dev-dependencies]
+amm-abi.workspace = true
 amml-api = { workspace = true, features = ["test"] }
 amm-client = { workspace = true, features = ["test-support"] }
 hcl-rs.workspace = true

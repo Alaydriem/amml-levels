@@ -71,6 +71,14 @@ keybind "mobs" {
   config_path = "keys.mobs"
 }
 
+keybind "biome" {
+  label       = "Toggle biome highlight"
+  default     = "F3+B"
+  capability  = "WorldDraw"
+  scope       = "Global"
+  config_path = "keys.biome"
+}
+
 section "visibility" {
   title = "Visibility"
 
@@ -134,6 +142,14 @@ section "keys" {
     help    = "Goes to the next view: Off, Hostile, Friendly, All"
     kind    = "chord"
     default = "F3+N"
+    apply   = "Live"
+  }
+
+  field "keys.biome" {
+    label   = "Toggle biome highlight"
+    help    = "Turns the highlight of the target biome on and off. With no target biome it plays a low sound"
+    kind    = "chord"
+    default = "F3+B"
     apply   = "Live"
   }
 }
@@ -499,6 +515,834 @@ section "spheres" {
     kind    = { float = { min = -90.0, max = 90.0, step = 0.5 } }
     default = 2.5
     apply   = "Live"
+  }
+}
+
+section "biome" {
+  title = "Biome"
+
+  field "biome.highlight" {
+    label   = "Highlight target biome"
+    kind    = "bool"
+    default = false
+    apply   = "Live"
+  }
+
+  field "biome.target" {
+    label   = "Target biome"
+    kind    = { enum = { options = [
+      { value = "none", label = "None" },
+      { value = "bamboo_jungle", label = "Bamboo jungle" },
+      { value = "bamboo_jungle_hills", label = "Bamboo jungle hills" },
+      { value = "basalt_deltas", label = "Basalt deltas" },
+      { value = "beach", label = "Beach" },
+      { value = "birch_forest", label = "Birch forest" },
+      { value = "birch_forest_hills", label = "Birch forest hills" },
+      { value = "birch_forest_hills_mutated", label = "Birch forest hills mutated" },
+      { value = "birch_forest_mutated", label = "Birch forest mutated" },
+      { value = "cherry_grove", label = "Cherry grove" },
+      { value = "cold_beach", label = "Cold beach" },
+      { value = "cold_ocean", label = "Cold ocean" },
+      { value = "cold_taiga", label = "Cold taiga" },
+      { value = "cold_taiga_hills", label = "Cold taiga hills" },
+      { value = "cold_taiga_mutated", label = "Cold taiga mutated" },
+      { value = "crimson_forest", label = "Crimson forest" },
+      { value = "dappled_forest", label = "Dappled forest" },
+      { value = "deep_cold_ocean", label = "Deep cold ocean" },
+      { value = "deep_dark", label = "Deep dark" },
+      { value = "deep_frozen_ocean", label = "Deep frozen ocean" },
+      { value = "deep_lukewarm_ocean", label = "Deep lukewarm ocean" },
+      { value = "deep_ocean", label = "Deep ocean" },
+      { value = "deep_warm_ocean", label = "Deep warm ocean" },
+      { value = "desert", label = "Desert" },
+      { value = "desert_hills", label = "Desert hills" },
+      { value = "desert_mutated", label = "Desert mutated" },
+      { value = "dripstone_caves", label = "Dripstone caves" },
+      { value = "extreme_hills", label = "Extreme hills" },
+      { value = "extreme_hills_edge", label = "Extreme hills edge" },
+      { value = "extreme_hills_mutated", label = "Extreme hills mutated" },
+      { value = "extreme_hills_plus_trees", label = "Extreme hills plus trees" },
+      { value = "extreme_hills_plus_trees_mutated", label = "Extreme hills plus trees mutated" },
+      { value = "flower_forest", label = "Flower forest" },
+      { value = "forest", label = "Forest" },
+      { value = "forest_hills", label = "Forest hills" },
+      { value = "frozen_ocean", label = "Frozen ocean" },
+      { value = "frozen_peaks", label = "Frozen peaks" },
+      { value = "frozen_river", label = "Frozen river" },
+      { value = "grove", label = "Grove" },
+      { value = "ice_caves", label = "Ice caves" },
+      { value = "ice_mountains", label = "Ice mountains" },
+      { value = "ice_plains", label = "Ice plains" },
+      { value = "ice_plains_spikes", label = "Ice plains spikes" },
+      { value = "jagged_peaks", label = "Jagged peaks" },
+      { value = "jungle", label = "Jungle" },
+      { value = "jungle_edge", label = "Jungle edge" },
+      { value = "jungle_edge_mutated", label = "Jungle edge mutated" },
+      { value = "jungle_hills", label = "Jungle hills" },
+      { value = "jungle_mutated", label = "Jungle mutated" },
+      { value = "legacy_frozen_ocean", label = "Legacy frozen ocean" },
+      { value = "lukewarm_ocean", label = "Lukewarm ocean" },
+      { value = "lush_caves", label = "Lush caves" },
+      { value = "mangrove_swamp", label = "Mangrove swamp" },
+      { value = "meadow", label = "Meadow" },
+      { value = "mega_taiga", label = "Mega taiga" },
+      { value = "mega_taiga_hills", label = "Mega taiga hills" },
+      { value = "mesa", label = "Mesa" },
+      { value = "mesa_bryce", label = "Mesa bryce" },
+      { value = "mesa_plateau", label = "Mesa plateau" },
+      { value = "mesa_plateau_mutated", label = "Mesa plateau mutated" },
+      { value = "mesa_plateau_stone", label = "Mesa plateau stone" },
+      { value = "mesa_plateau_stone_mutated", label = "Mesa plateau stone mutated" },
+      { value = "mushroom_island", label = "Mushroom island" },
+      { value = "mushroom_island_shore", label = "Mushroom island shore" },
+      { value = "hell", label = "Nether wastes" },
+      { value = "ocean", label = "Ocean" },
+      { value = "pale_garden", label = "Pale garden" },
+      { value = "plains", label = "Plains" },
+      { value = "redwood_taiga_hills_mutated", label = "Redwood taiga hills mutated" },
+      { value = "redwood_taiga_mutated", label = "Redwood taiga mutated" },
+      { value = "river", label = "River" },
+      { value = "roofed_forest", label = "Roofed forest" },
+      { value = "roofed_forest_mutated", label = "Roofed forest mutated" },
+      { value = "savanna", label = "Savanna" },
+      { value = "savanna_mutated", label = "Savanna mutated" },
+      { value = "savanna_plateau", label = "Savanna plateau" },
+      { value = "savanna_plateau_mutated", label = "Savanna plateau mutated" },
+      { value = "snowy_slopes", label = "Snowy slopes" },
+      { value = "soulsand_valley", label = "Soulsand valley" },
+      { value = "stone_beach", label = "Stone beach" },
+      { value = "stony_peaks", label = "Stony peaks" },
+      { value = "sulfur_caves", label = "Sulfur caves" },
+      { value = "sunflower_plains", label = "Sunflower plains" },
+      { value = "swampland", label = "Swampland" },
+      { value = "swampland_mutated", label = "Swampland mutated" },
+      { value = "taiga", label = "Taiga" },
+      { value = "taiga_hills", label = "Taiga hills" },
+      { value = "taiga_mutated", label = "Taiga mutated" },
+      { value = "warm_ocean", label = "Warm ocean" },
+      { value = "warped_forest", label = "Warped forest" },
+    ] } }
+    default = "none"
+    apply   = "Live"
+  }
+
+  field "biome.lines" {
+    label   = "Lines"
+    kind    = { enum = { options = [{ value = "flat", label = "Flat surfaces" }, { value = "grid", label = "4 x 4 squares" }] } }
+    default = "flat"
+    apply   = "Live"
+  }
+
+  field "biome.colors.bamboo_jungle" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "bamboo_jungle" }
+  }
+
+  field "biome.colors.bamboo_jungle_hills" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "bamboo_jungle_hills" }
+  }
+
+  field "biome.colors.basalt_deltas" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "basalt_deltas" }
+  }
+
+  field "biome.colors.beach" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "beach" }
+  }
+
+  field "biome.colors.birch_forest" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "birch_forest" }
+  }
+
+  field "biome.colors.birch_forest_hills" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "birch_forest_hills" }
+  }
+
+  field "biome.colors.birch_forest_hills_mutated" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "birch_forest_hills_mutated" }
+  }
+
+  field "biome.colors.birch_forest_mutated" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "birch_forest_mutated" }
+  }
+
+  field "biome.colors.cherry_grove" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "cherry_grove" }
+  }
+
+  field "biome.colors.cold_beach" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "cold_beach" }
+  }
+
+  field "biome.colors.cold_ocean" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "cold_ocean" }
+  }
+
+  field "biome.colors.cold_taiga" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "cold_taiga" }
+  }
+
+  field "biome.colors.cold_taiga_hills" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "cold_taiga_hills" }
+  }
+
+  field "biome.colors.cold_taiga_mutated" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "cold_taiga_mutated" }
+  }
+
+  field "biome.colors.crimson_forest" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "crimson_forest" }
+  }
+
+  field "biome.colors.dappled_forest" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "dappled_forest" }
+  }
+
+  field "biome.colors.deep_cold_ocean" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "deep_cold_ocean" }
+  }
+
+  field "biome.colors.deep_dark" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "deep_dark" }
+  }
+
+  field "biome.colors.deep_frozen_ocean" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "deep_frozen_ocean" }
+  }
+
+  field "biome.colors.deep_lukewarm_ocean" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "deep_lukewarm_ocean" }
+  }
+
+  field "biome.colors.deep_ocean" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "deep_ocean" }
+  }
+
+  field "biome.colors.deep_warm_ocean" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "deep_warm_ocean" }
+  }
+
+  field "biome.colors.desert" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "desert" }
+  }
+
+  field "biome.colors.desert_hills" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "desert_hills" }
+  }
+
+  field "biome.colors.desert_mutated" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "desert_mutated" }
+  }
+
+  field "biome.colors.dripstone_caves" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "dripstone_caves" }
+  }
+
+  field "biome.colors.extreme_hills" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "extreme_hills" }
+  }
+
+  field "biome.colors.extreme_hills_edge" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "extreme_hills_edge" }
+  }
+
+  field "biome.colors.extreme_hills_mutated" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "extreme_hills_mutated" }
+  }
+
+  field "biome.colors.extreme_hills_plus_trees" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "extreme_hills_plus_trees" }
+  }
+
+  field "biome.colors.extreme_hills_plus_trees_mutated" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "extreme_hills_plus_trees_mutated" }
+  }
+
+  field "biome.colors.flower_forest" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "flower_forest" }
+  }
+
+  field "biome.colors.forest" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "forest" }
+  }
+
+  field "biome.colors.forest_hills" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "forest_hills" }
+  }
+
+  field "biome.colors.frozen_ocean" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "frozen_ocean" }
+  }
+
+  field "biome.colors.frozen_peaks" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "frozen_peaks" }
+  }
+
+  field "biome.colors.frozen_river" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "frozen_river" }
+  }
+
+  field "biome.colors.grove" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "grove" }
+  }
+
+  field "biome.colors.hell" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "hell" }
+  }
+
+  field "biome.colors.ice_caves" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "ice_caves" }
+  }
+
+  field "biome.colors.ice_mountains" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "ice_mountains" }
+  }
+
+  field "biome.colors.ice_plains" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "ice_plains" }
+  }
+
+  field "biome.colors.ice_plains_spikes" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "ice_plains_spikes" }
+  }
+
+  field "biome.colors.jagged_peaks" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "jagged_peaks" }
+  }
+
+  field "biome.colors.jungle" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "jungle" }
+  }
+
+  field "biome.colors.jungle_edge" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "jungle_edge" }
+  }
+
+  field "biome.colors.jungle_edge_mutated" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "jungle_edge_mutated" }
+  }
+
+  field "biome.colors.jungle_hills" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "jungle_hills" }
+  }
+
+  field "biome.colors.jungle_mutated" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "jungle_mutated" }
+  }
+
+  field "biome.colors.legacy_frozen_ocean" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "legacy_frozen_ocean" }
+  }
+
+  field "biome.colors.lukewarm_ocean" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "lukewarm_ocean" }
+  }
+
+  field "biome.colors.lush_caves" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "lush_caves" }
+  }
+
+  field "biome.colors.mangrove_swamp" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "mangrove_swamp" }
+  }
+
+  field "biome.colors.meadow" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "meadow" }
+  }
+
+  field "biome.colors.mega_taiga" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "mega_taiga" }
+  }
+
+  field "biome.colors.mega_taiga_hills" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "mega_taiga_hills" }
+  }
+
+  field "biome.colors.mesa" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "mesa" }
+  }
+
+  field "biome.colors.mesa_bryce" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "mesa_bryce" }
+  }
+
+  field "biome.colors.mesa_plateau" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "mesa_plateau" }
+  }
+
+  field "biome.colors.mesa_plateau_mutated" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "mesa_plateau_mutated" }
+  }
+
+  field "biome.colors.mesa_plateau_stone" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "mesa_plateau_stone" }
+  }
+
+  field "biome.colors.mesa_plateau_stone_mutated" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "mesa_plateau_stone_mutated" }
+  }
+
+  field "biome.colors.mushroom_island" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "mushroom_island" }
+  }
+
+  field "biome.colors.mushroom_island_shore" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "mushroom_island_shore" }
+  }
+
+  field "biome.colors.ocean" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "ocean" }
+  }
+
+  field "biome.colors.pale_garden" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "pale_garden" }
+  }
+
+  field "biome.colors.plains" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "plains" }
+  }
+
+  field "biome.colors.redwood_taiga_hills_mutated" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "redwood_taiga_hills_mutated" }
+  }
+
+  field "biome.colors.redwood_taiga_mutated" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "redwood_taiga_mutated" }
+  }
+
+  field "biome.colors.river" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "river" }
+  }
+
+  field "biome.colors.roofed_forest" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "roofed_forest" }
+  }
+
+  field "biome.colors.roofed_forest_mutated" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "roofed_forest_mutated" }
+  }
+
+  field "biome.colors.savanna" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "savanna" }
+  }
+
+  field "biome.colors.savanna_mutated" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "savanna_mutated" }
+  }
+
+  field "biome.colors.savanna_plateau" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "savanna_plateau" }
+  }
+
+  field "biome.colors.savanna_plateau_mutated" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "savanna_plateau_mutated" }
+  }
+
+  field "biome.colors.snowy_slopes" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "snowy_slopes" }
+  }
+
+  field "biome.colors.soulsand_valley" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "soulsand_valley" }
+  }
+
+  field "biome.colors.stone_beach" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "stone_beach" }
+  }
+
+  field "biome.colors.stony_peaks" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "stony_peaks" }
+  }
+
+  field "biome.colors.sulfur_caves" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "sulfur_caves" }
+  }
+
+  field "biome.colors.sunflower_plains" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "sunflower_plains" }
+  }
+
+  field "biome.colors.swampland" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "swampland" }
+  }
+
+  field "biome.colors.swampland_mutated" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "swampland_mutated" }
+  }
+
+  field "biome.colors.taiga" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "taiga" }
+  }
+
+  field "biome.colors.taiga_hills" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "taiga_hills" }
+  }
+
+  field "biome.colors.taiga_mutated" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "taiga_mutated" }
+  }
+
+  field "biome.colors.warm_ocean" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "warm_ocean" }
+  }
+
+  field "biome.colors.warped_forest" {
+    label     = "Tint color"
+    kind      = { color = { alpha = false, encoding = "FloatArray4" } }
+    default   = [0.8, 0.56, 1.0, 1.0]
+    apply     = "Live"
+    show_when = { field = "biome.target", equals = "warped_forest" }
   }
 }
 

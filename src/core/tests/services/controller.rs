@@ -1,5 +1,6 @@
 use levels_core::config::{LevelsConfig, ScanConfig};
 use levels_core::services::LevelsController;
+use levels_core::structs::biome::BiomeKeyAction;
 use levels_core::structs::draw::ColorQuad;
 use levels_core::structs::frame::FrameStatus;
 use levels_core::structs::info::{InfoNames, InfoSample, InfoTarget};
@@ -851,4 +852,42 @@ fn an_open_menu_hides_the_borders_with_the_setting_on() {
     controller.frame(FrameStatus { menu_open: true, ..Fixture::hidden_hud(2) });
 
     assert!(controller.world_plan().is_none());
+}
+
+struct BiomeFixture;
+
+impl BiomeFixture {
+    fn controller() -> LevelsController {
+        let mut config = LevelsConfig::default();
+        config.biome.target = "lush_caves".to_string();
+        LevelsController::new(config)
+    }
+
+    fn press(controller: &mut LevelsController) -> Option<BiomeKeyAction> {
+        controller.signal(ManagerSignal::BiomePressed);
+        controller.take_biome_action()
+    }
+}
+
+#[test]
+fn the_biome_key_acts_once_for_each_press_in_a_world() {
+    let mut controller = BiomeFixture::controller();
+    controller.frame(Frames::in_world(0));
+
+    assert_eq!(BiomeFixture::press(&mut controller), Some(BiomeKeyAction::Turn(true)));
+    assert_eq!(controller.take_biome_action(), None);
+    controller.biome_saved(true);
+    assert_eq!(BiomeFixture::press(&mut controller), Some(BiomeKeyAction::Turn(false)));
+}
+
+#[test]
+fn the_biome_key_is_ignored_with_no_world_or_an_open_menu() {
+    let mut controller = BiomeFixture::controller();
+    assert_eq!(BiomeFixture::press(&mut controller), None);
+
+    controller.frame(Frames::out_of_world(0));
+    assert_eq!(BiomeFixture::press(&mut controller), None);
+
+    controller.frame(FrameStatus { menu_open: true, ..Frames::in_world(1) });
+    assert_eq!(BiomeFixture::press(&mut controller), None);
 }

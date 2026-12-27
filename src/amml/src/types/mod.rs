@@ -1,3 +1,4 @@
+pub mod device_lost;
 pub mod lease_state;
 pub mod levels_state;
 pub mod link_stage;
@@ -7,6 +8,7 @@ pub mod scan_report;
 pub mod world_draw_stats;
 pub mod world_slot;
 
+pub use device_lost::DeviceLost;
 pub use lease_state::LeaseState;
 pub use levels_state::LevelsState;
 pub use link_stage::LinkStage;

@@ -13,6 +13,9 @@ curia.workspace = true
 serde.workspace = true
 
 
+[dev-dependencies]
+hcl-rs.workspace = true
+
 [[test]]
 name = "integration"
 path = "tests/integration.rs"
