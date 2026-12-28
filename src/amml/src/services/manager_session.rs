@@ -1,3 +1,4 @@
+use amm_client::control::ControlId;
 use amm_client::link::{EventDrain, LinkState, ManagerLink};
 use amm_core::errors::LinkError;
 use amm_core::structs::descriptor::Capability;
@@ -9,7 +10,7 @@ use levels_core::services::LevelsController;
 use levels_core::structs::biome::BiomeKeyAction;
 use levels_core::structs::manager::ManagerSignal;
 
-use crate::services::{LevelsLog, MobFrameHandler};
+use crate::services::{DeckControls, LevelsLog, MobFrameHandler};
 use crate::types::LeaseState;
 
 // the registration with the mod manager: turns its events into signals for core, keeps the WorldDraw lease while the
@@ -22,6 +23,7 @@ pub struct ManagerSession {
     hud_lease: LeaseState,
     // a key press was refused and the sound is still owed
     is_refused: bool,
+    controls: DeckControls,
     log: LevelsLog,
 }
 
@@ -29,13 +31,13 @@ impl ManagerSession {
     pub const DESCRIPTOR: &'static str = include_str!("../../descriptor.hcl");
 
     // the indexes of the keybinds in the descriptor
-    const TOGGLE_ACTION: u16 = 0;
-    const BORDERS_ACTION: u16 = 1;
-    const SPHERE_DROP_ACTION: u16 = 2;
-    const SPHERE_REMOVE_ACTION: u16 = 3;
-    const SPHERE_CLEAR_ACTION: u16 = 4;
-    const INFO_ACTION: u16 = 5;
-    const MOBS_ACTION: u16 = 6;
+    pub(crate) const TOGGLE_ACTION: u16 = 0;
+    pub(crate) const BORDERS_ACTION: u16 = 1;
+    pub(crate) const SPHERE_DROP_ACTION: u16 = 2;
+    pub(crate) const SPHERE_REMOVE_ACTION: u16 = 3;
+    pub(crate) const SPHERE_CLEAR_ACTION: u16 = 4;
+    pub(crate) const INFO_ACTION: u16 = 5;
+    pub(crate) const MOBS_ACTION: u16 = 6;
     const BIOME_ACTION: u16 = 7;
     // the saved value the biome key changes
     const HIGHLIGHT_PATH: &'static str = "biome.highlight";
@@ -49,6 +51,7 @@ impl ManagerSession {
             lease: LeaseState::Released,
             hud_lease: LeaseState::Released,
             is_refused: false,
+            controls: DeckControls::new(),
             log: LevelsLog::new(ctx.log()),
         })
     }
@@ -80,6 +83,11 @@ impl ManagerSession {
             let event = self.pending[position];
             self.handle(event, controller);
         }
+    }
+
+    // brings the deck keys up to date with core; only what changed is sent
+    pub fn sync_controls(&mut self, controller: &LevelsController) {
+        self.controls.sync(&self.link, controller);
     }
 
     // whether a key press was refused since the last call
@@ -180,16 +188,8 @@ impl ManagerSession {
     // a revoked lease and the leases of a disabled mod are already gone
     fn handle(&mut self, event: ModEvent, controller: &mut LevelsController) {
         match event {
-            ModEvent::Keybind { action, phase: KeybindPhase::Pressed } => {
-                if let Some(signal) = Self::signal_for_action(action) {
-                    let before = controller.marker_count();
-                    controller.signal(signal);
-                    self.log_spheres(signal, before, controller.marker_count());
-                    if let Some(action) = controller.take_biome_action() {
-                        self.biome_key(action, controller);
-                    }
-                }
-            }
+            ModEvent::Keybind { action, phase: KeybindPhase::Pressed } => self.key_press(action, controller),
+            ModEvent::Control { control, step } => self.deck_press(ControlId(control), step, controller),
             ModEvent::Keybind { action: Self::INFO_ACTION, phase: KeybindPhase::Released } => {
                 controller.signal(ManagerSignal::InfoReleased);
             }
@@ -257,6 +257,31 @@ impl ManagerSession {
                 }
             }
             _ => {}
+        }
+    }
+
+    fn key_press(&mut self, action: u16, controller: &mut LevelsController) {
+        if let Some(signal) = Self::signal_for_action(action) {
+            self.apply_key(signal, controller);
+        }
+    }
+
+    // what a keybind press and a deck press both do with the signal of their key
+    fn apply_key(&mut self, signal: ManagerSignal, controller: &mut LevelsController) {
+        let before = controller.marker_count();
+        controller.signal(signal);
+        self.log_spheres(signal, before, controller.marker_count());
+        if let Some(action) = controller.take_biome_action() {
+            self.biome_key(action, controller);
+        }
+    }
+
+    // a deck key does what the keybind of its id does. No deck key of this mod is a dial, so a press with a step is
+    // ignored
+    fn deck_press(&mut self, control: ControlId, step: i8, controller: &mut LevelsController) {
+        let action = self.controls.action(control).filter(|_| step == 0);
+        if let Some(signal) = action.and_then(Self::signal_for_action) {
+            self.apply_key(controller.deck_signal(signal), controller);
         }
     }
 

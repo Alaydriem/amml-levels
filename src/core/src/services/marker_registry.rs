@@ -52,6 +52,10 @@ impl MarkerRegistry {
         self.markers.len()
     }
 
+    pub fn has_in(&self, dimension: i32) -> bool {
+        self.markers.iter().any(|m| m.dimension == dimension)
+    }
+
     pub fn is_empty(&self) -> bool {
         self.markers.is_empty()
     }

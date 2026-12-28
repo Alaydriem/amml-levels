@@ -38,6 +38,7 @@ impl Overlay {
         let room = self.columns.capacity();
         self.columns.extend(requests.iter().take(room));
         self.session.sync_lease(&mut self.controller);
+        self.session.sync_controls(&self.controller);
         self.columns.len()
     }
 

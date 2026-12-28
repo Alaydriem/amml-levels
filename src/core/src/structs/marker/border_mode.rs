@@ -14,4 +14,12 @@ impl BorderMode {
             Self::Grid => Self::Off,
         }
     }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Off => "off",
+            Self::Single => "single",
+            Self::Grid => "grid",
+        }
+    }
 }

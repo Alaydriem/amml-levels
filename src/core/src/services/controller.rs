@@ -6,9 +6,10 @@ use crate::services::{
 use crate::structs::biome::{BiomeHighlight, BiomeKeyAction};
 use crate::structs::draw::LabelStamp;
 use crate::structs::frame::{ColumnRequest, FrameStatus};
+use crate::structs::info::InfoMode;
 use crate::structs::light::{LightView, SurfaceSample};
 use crate::structs::manager::ManagerSignal;
-use crate::structs::marker::WorldDrawPlan;
+use crate::structs::marker::{BorderMode, WorldDrawPlan};
 use crate::structs::telemetry::TelemetryReport;
 use crate::structs::world::{BlockPos, ColumnPos};
 
@@ -303,6 +304,49 @@ impl LevelsController {
 
     pub fn last_report(&self) -> Option<TelemetryReport> {
         self.last_report
+    }
+
+    pub fn light_view(&self) -> LightView {
+        self.view
+    }
+
+    pub fn border_mode(&self) -> BorderMode {
+        self.markers.border_mode()
+    }
+
+    // whether a press of the key that `key` stands for can do something now
+    pub fn is_available(&self, key: ManagerSignal) -> bool {
+        let input = WorldMarkers::accepts_input(self.last_status);
+        match key {
+            ManagerSignal::TogglePressed
+            | ManagerSignal::BordersPressed
+            | ManagerSignal::SphereDropPressed
+            | ManagerSignal::BiomePressed => input,
+            ManagerSignal::SphereRemovePressed => {
+                input && self.last_status.is_some_and(|status| self.markers.has_marker_in(status.dimension))
+            }
+            ManagerSignal::SphereClearPressed => input && self.markers.marker_count() > 0,
+            ManagerSignal::InfoPressed | ManagerSignal::MobsPressed => self.is_in_world(),
+            // the rest are not keys a player presses
+            ManagerSignal::InfoReleased
+            | ManagerSignal::LeaseLost
+            | ManagerSignal::LeaseSuspended
+            | ManagerSignal::LeaseRestored
+            | ManagerSignal::HudLeaseLost
+            | ManagerSignal::HudLeaseRestored
+            | ManagerSignal::Disabled
+            | ManagerSignal::Enabled => false,
+        }
+    }
+
+    // what a deck press of the key that `key` stands for means. A deck key has no release, so in hold mode a press of
+    // the info key while it is down is its release
+    pub fn deck_signal(&self, key: ManagerSignal) -> ManagerSignal {
+        let is_info_held = self.info.mode() == InfoMode::Hold && self.info.wants_hud_lease();
+        match key {
+            ManagerSignal::InfoPressed if is_info_held => ManagerSignal::InfoReleased,
+            _ => key,
+        }
     }
 
     // whether a light view is on
