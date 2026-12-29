@@ -1,5 +1,8 @@
 mod biome_names;
+mod biome_tinter;
 mod camera_sink;
+mod cue_player;
+mod error_chain;
 mod frame_status_reader;
 mod info_drawer;
 mod info_reader;

@@ -1,6 +1,8 @@
 use serde::Deserialize;
 
-use crate::config::{BordersConfig, InfoConfig, LabelConfig, LightConfig, MobsConfig, ScanConfig, SpheresConfig};
+use crate::config::{
+    BiomeConfig, BordersConfig, InfoConfig, LabelConfig, LightConfig, MobsConfig, ScanConfig, SpheresConfig,
+};
 use crate::services::LabelMeshBuilder;
 use crate::structs::draw::ColorQuad;
 
@@ -16,6 +18,7 @@ pub struct LevelsConfig {
     pub spheres: SpheresConfig,
     pub info: InfoConfig,
     pub mobs: MobsConfig,
+    pub biome: BiomeConfig,
     // keeps the labels, borders and spheres while the game's HUD is hidden
     pub show_with_hidden_hud: bool,
     pub telemetry: bool,
@@ -33,6 +36,7 @@ impl Default for LevelsConfig {
             spheres: SpheresConfig::default(),
             info: InfoConfig::default(),
             mobs: MobsConfig::default(),
+            biome: BiomeConfig::default(),
             show_with_hidden_hud: false,
             telemetry: false,
             memory_budget_mb: DEFAULT_MEMORY_BUDGET_MB,
@@ -58,6 +62,7 @@ impl LevelsConfig {
             spheres: self.spheres.sanitized(),
             info: self.info.sanitized(),
             mobs: self.mobs.sanitized(),
+            biome: self.biome.sanitized(),
             show_with_hidden_hud: self.show_with_hidden_hud,
             telemetry: self.telemetry,
             memory_budget_mb,

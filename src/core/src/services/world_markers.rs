@@ -70,7 +70,9 @@ impl WorldMarkers {
             | ManagerSignal::InfoReleased
             | ManagerSignal::MobsPressed
             | ManagerSignal::HudLeaseLost
-            | ManagerSignal::HudLeaseRestored => {}
+            | ManagerSignal::HudLeaseRestored
+            | ManagerSignal::BiomePressed
+            | ManagerSignal::Enabled => {}
         }
     }
 

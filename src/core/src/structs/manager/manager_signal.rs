@@ -23,10 +23,14 @@ pub enum ManagerSignal {
     InfoReleased,
     // the mob marker keybind was pressed
     MobsPressed,
+    // the biome highlight keybind was pressed
+    BiomePressed,
     // the Hud lease was denied, revoked or suspended
     HudLeaseLost,
     // the Hud lease is back
     HudLeaseRestored,
     // the player disabled the mod in the manager
     Disabled,
+    // the player enabled the mod in the manager again
+    Enabled,
 }

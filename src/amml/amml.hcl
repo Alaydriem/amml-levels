@@ -134,6 +134,12 @@ uses {
       required = false
     }
   }
+  feature "biome" {
+    area "render.biome_tint" {
+      version  = 1
+      required = false
+    }
+  }
 }
 
 listing {

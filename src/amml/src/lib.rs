@@ -5,6 +5,7 @@
 
 pub mod levels_mod;
 pub mod services;
+pub mod traits;
 pub mod types;
 
 pub use levels_mod::LevelsMod;

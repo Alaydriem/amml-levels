@@ -1,3 +1,4 @@
+pub mod biome;
 pub mod draw;
 pub mod frame;
 pub mod info;

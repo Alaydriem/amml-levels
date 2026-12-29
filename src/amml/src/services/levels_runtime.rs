@@ -7,7 +7,8 @@ use amml_api::amml_abi::{ScreenRender, WorldRendered};
 use amml_api::{Client, Ctx, WorldRenderedExt};
 
 use crate::services::{
-    FrameStatusReader, InfoDrawer, InfoReader, LevelsLog, ManagerSession, MobScanner, Overlay, ScanDriver, WorldDrawer,
+    BiomeTinter, CuePlayer, FrameStatusReader, InfoDrawer, InfoReader, LevelsLog, ManagerSession, MobScanner, Overlay,
+    RodioOutput, ScanDriver, WorldDrawer,
 };
 use crate::types::{LevelsState, LinkStage, MobShare};
 
@@ -36,6 +37,8 @@ impl LevelsRuntime {
                 info: InfoReader::new(ctx),
                 mobs: MobScanner::new(ctx, log, Arc::clone(&share)),
                 hud: InfoDrawer::new(),
+                tinter: BiomeTinter::new(ctx, log),
+                cue: None,
                 info_shown: false,
                 in_world: false,
                 scan_logged: false,
@@ -53,16 +56,18 @@ impl LevelsRuntime {
     pub fn attach(&self, session: ManagerSession) {
         let mut state = self.locked();
         state.stage = LinkStage::Waiting(session);
+        state.cue = Some(CuePlayer::start(RodioOutput::new()));
         state.in_world = false;
         state.scan_logged = false;
         state.info_shown = false;
     }
 
     // disable: the overlay stops; dropping the session gives the lease back and closes the link. The loader frees the
-    // meshes of a disabled mod
+    // meshes of a disabled mod. The sound thread ends
     pub fn detach(&self) {
         let mut state = self.locked();
         state.stage = LinkStage::Off;
+        state.cue = None;
         state.drawer.leave();
         self.share.clear();
     }
@@ -75,6 +80,12 @@ impl LevelsRuntime {
         let LinkStage::Running(overlay) = &mut state.stage else { return };
         let report = state.scan.tick(client, overlay);
         state.sample_us = report.sample_us;
+        state.tinter.tick(overlay.biome_highlight());
+        if overlay.take_refusal()
+            && let Some(cue) = &state.cue
+        {
+            cue.play();
+        }
         if report.surfaces > 0 && !state.scan_logged {
             state.scan_logged = true;
             self.log.scan(report.columns, report.surfaces);

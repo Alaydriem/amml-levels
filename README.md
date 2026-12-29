@@ -12,13 +12,14 @@
 
 </div>
 
-A client-side helper set for Minecraft Bedrock. It has five features:
+A client-side helper set for Minecraft Bedrock. It has six features:
 
 - Light numbers on the top face of each block where a mob can spawn.
 - Chunk borders around you.
 - Spawn sphere markers that you drop in the world.
 - An info panel with your position, the world, the target and nearby entities.
 - Mob markers on the hostile and friendly mobs around you.
+- A biome highlight that tints the blocks of one biome.
 
 The mod reads data your game already has and sends nothing to the server.
 
@@ -35,6 +36,7 @@ Hold <kbd>F3</kbd> and press a key. The keys can be changed on the mod manager's
 | <kbd>F3</kbd> + <kbd>Alt</kbd> + <kbd>J</kbd> | Remove all spawn spheres |
 | <kbd>F3</kbd> + <kbd>T</kbd> | Show the info panel |
 | <kbd>F3</kbd> + <kbd>N</kbd> | Cycle mob markers: off, hostile, friendly, all |
+| <kbd>F3</kbd> + <kbd>B</kbd> | Turn the biome highlight on and off |
 
 ### Light numbers
 
@@ -88,6 +90,27 @@ screen. By default, the mob nearest the screen center shows its name. The marker
 The overlays hide with the HUD (<kbd>F1</kbd>). Set `show_with_hidden_hud` to keep the light numbers, chunk borders and
 spawn spheres on, for example in Freecam.
 
+### Biome highlight
+
+Select `biome.target` in the settings, then press <kbd>F3</kbd> + <kbd>B</kbd>. The blocks of that biome get a tint
+and lines. Each biome has its own tint color and line color. The defaults are picked to show on its blocks, for example
+pink with white lines on green land and water, pink with dark blue lines on sand, and light blue with yellow lines
+in the Nether wastes. Change
+them with `Tint color` and `Line color` under the target biome. A change takes effect after
+half a second, and the game then builds the chunks again. Turning the highlight off takes effect at once.
+
+The key changes the `biome.highlight` setting, so the switch in the settings and the key show the same state. The key
+acts at once. With no target biome it changes nothing and plays a low sound.
+
+`biome.lines` sets the lines that are drawn with the tint: `"flat"` outlines each flat surface, `"grid"` draws 4 x 4
+squares. Lines are drawn on whole solid blocks only. Plants, leaves and glass get the tint but no lines. Water gets no
+tint.
+
+The highlight stays on in Freecam. Opening the mod manager panel ends a Freecam flight, so to change the biome, change
+it first and then start Freecam again.
+
+The highlight needs an AMML loader with biome tint and Alaydriem's Mod Manager 26.70.0 or later.
+
 ## Installation
 
 Install it with the [AMML launcher](https://github.com/alaydriem/amml/releases/latest). The launcher also installs the AMML loader and Alaydriem's Mod Manager, which this mod needs.
@@ -106,6 +129,7 @@ settings apply after a restart.
 | `keys.sphere_clear` | `"F3+Alt+J"` | Remove all spawn spheres |
 | `keys.info` | `"F3+T"` | Show the info panel |
 | `keys.mobs` | `"F3+N"` | Cycle mob markers |
+| `keys.biome` | `"F3+B"` | Turn the biome highlight on and off |
 | `borders.line_color` / `borders.center_color` | | RGBA colours, 0–1 |
 | `borders.edge_alpha` | `0.69` | Opacity of the chunk edges (0–1) |
 | `borders.slime_highlight` | `true` | Draw the borders of slime chunks in green (Overworld only) |
@@ -141,6 +165,11 @@ settings apply after a restart.
 | `mobs.max_labels` | `8` | With `"near"`, most names at once (1–32) |
 | `mobs.edge_arrows` | `true` | Arrows at the screen edge for mobs off the screen |
 | `mobs.max_arrows` | `8` | Most edge arrows at once (0–32) |
+| `biome.highlight` | `false` | Tint the blocks of one biome |
+| `biome.target` | `"none"` | The biome to highlight, for example `"lush_caves"` |
+| `biome.lines` | `"flat"` | `"flat"`: outline flat surfaces. `"grid"`: 4 x 4 squares |
+| `biome.colors.<biome>` | by biome | Tint color of each biome, RGBA, 0–1 (alpha is not used) |
+| `biome.line_colors.<biome>` | by biome | Line color of each biome, RGBA, 0–1 (alpha is not used) |
 | `show_with_hidden_hud` | `false` | Keep light numbers, chunk borders and spawn spheres on when the HUD is hidden |
 | `telemetry` | `false` | Log frame rate, cost and memory |
 | `memory_budget_mb` | `32` | Memory budget |

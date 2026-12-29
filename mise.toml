@@ -88,3 +88,14 @@ flag "--amml <dir>" help="The amml checkout; default: AMML_DIR, else ../amml"
 flag "--modmanager <dir>" help="The modmanager checkout; default: AMML_MODMANAGER_DIR, else ../modmanager"
 '''
 run = "bash scripts/ingame.sh"
+
+[tasks.ingame-biome]
+description = "One picture case of the biome highlight in game (scripts/ingame-biome-steps.sh): AMML_BIOME_CASE is off, flat, grid or freecam, AMML_BIOME_GRAPHICS is 1 (Fancy) or 2 (Vibrant Visuals). Needs the lush cave world amml-test-biome in the instance. Passes on 'ingame levels-biome: pass'"
+dir = "{{config_root}}"
+shell = "bash -c"
+usage = '''
+flag "--instance <name>" required=#true help="The test instance folder under %LOCALAPPDATA%/amml/instances"
+flag "--amml <dir>" help="The amml checkout; default: AMML_DIR, else ../amml"
+flag "--modmanager <dir>" help="The modmanager checkout; default: AMML_MODMANAGER_DIR, else ../modmanager"
+'''
+run = "bash scripts/ingame.sh biome"

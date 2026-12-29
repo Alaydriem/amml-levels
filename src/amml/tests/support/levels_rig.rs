@@ -16,6 +16,7 @@ pub const SPHERE_DROP: u16 = 2;
 pub const SPHERE_CLEAR: u16 = 4;
 pub const INFO: u16 = 5;
 pub const MOBS: u16 = 6;
+pub const BIOME: u16 = 7;
 
 // the levels mod enabled on a fake game that serves every row of its `USES`. The player stands at (10.5, 64, -19.5) in
 // the overworld with a lit-by-block surface under the feet
@@ -29,7 +30,7 @@ impl LevelsRig {
     pub const ZOMBIE: ActorTypeId = ActorTypeId(0x0B20);
 
     // every area of the `USES` of the mod, the optional `"info"` rows included
-    pub const AREAS: [Area; 18] = [
+    pub const AREAS: [Area; 19] = [
         Area::INPUT_LEASE,
         Area::CLIENT_READ,
         Area::CLIENT_HUD,
@@ -48,24 +49,31 @@ impl LevelsRig {
         Area::PLAYER_HIT_RESULT,
         Area::CLIENT_WORLD_INFO,
         Area::WORLD_ACTORS_IN.at(2),
+        Area::RENDER_BIOME_TINT,
     ];
 
     // the mod manager is provided; `config` is the text of its config.hcl
     pub fn with_manager(config: &str) -> Self {
-        Self::build(true, config)
+        Self::build(true, &Self::AREAS, config)
+    }
+
+    // `with_manager` on a loader that does not serve `area`
+    pub fn without(area: Area, config: &str) -> Self {
+        let areas: Vec<Area> = Self::AREAS.into_iter().filter(|served| *served != area).collect();
+        Self::build(true, &areas, config)
     }
 
     // the mod manager is not installed
     pub fn without_manager() -> Self {
-        Self::build(false, "")
+        Self::build(false, &Self::AREAS, "")
     }
 
-    fn build(manager: bool, config: &str) -> Self {
+    fn build(manager: bool, areas: &[Area], config: &str) -> Self {
         let game = FakeTable::game();
         game.offer::<ClientTick>();
         game.offer::<WorldRendered>();
         game.offer::<ScreenRender>();
-        for area in Self::AREAS {
+        for &area in areas {
             game.offer_area(area);
         }
         if manager {

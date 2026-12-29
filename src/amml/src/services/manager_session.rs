@@ -6,6 +6,7 @@ use amm_core::structs::lease::AcquireOutcome;
 use amml_api::Ctx;
 use levels_core::config::LevelsConfig;
 use levels_core::services::LevelsController;
+use levels_core::structs::biome::BiomeKeyAction;
 use levels_core::structs::manager::ManagerSignal;
 
 use crate::services::{LevelsLog, MobFrameHandler};
@@ -19,6 +20,8 @@ pub struct ManagerSession {
     pending: Vec<ModEvent>,
     lease: LeaseState,
     hud_lease: LeaseState,
+    // a key press was refused and the sound is still owed
+    is_refused: bool,
     log: LevelsLog,
 }
 
@@ -33,6 +36,9 @@ impl ManagerSession {
     const SPHERE_CLEAR_ACTION: u16 = 4;
     const INFO_ACTION: u16 = 5;
     const MOBS_ACTION: u16 = 6;
+    const BIOME_ACTION: u16 = 7;
+    // the saved value the biome key changes
+    const HIGHLIGHT_PATH: &'static str = "biome.highlight";
 
     // the link waits for the manager's tables; `state` says when it is connected
     pub fn start(ctx: &Ctx, handler: MobFrameHandler) -> Result<Self, LinkError> {
@@ -42,6 +48,7 @@ impl ManagerSession {
             pending: Vec::with_capacity(EventDrain::CAPACITY),
             lease: LeaseState::Released,
             hud_lease: LeaseState::Released,
+            is_refused: false,
             log: LevelsLog::new(ctx.log()),
         })
     }
@@ -73,6 +80,11 @@ impl ManagerSession {
             let event = self.pending[position];
             self.handle(event, controller);
         }
+    }
+
+    // whether a key press was refused since the last call
+    pub fn take_refusal(&mut self) -> bool {
+        std::mem::take(&mut self.is_refused)
     }
 
     pub fn sync_lease(&mut self, controller: &mut LevelsController) {
@@ -173,6 +185,9 @@ impl ManagerSession {
                     let before = controller.marker_count();
                     controller.signal(signal);
                     self.log_spheres(signal, before, controller.marker_count());
+                    if let Some(action) = controller.take_biome_action() {
+                        self.biome_key(action, controller);
+                    }
                 }
             }
             ModEvent::Keybind { action: Self::INFO_ACTION, phase: KeybindPhase::Released } => {
@@ -234,12 +249,28 @@ impl ManagerSession {
                 self.hud_lease = LeaseState::Released;
                 controller.signal(ManagerSignal::Disabled);
             }
+            // only the biome highlight comes back by itself; the lease and the keys bring the rest back
+            ModEvent::Enabled => controller.signal(ManagerSignal::Enabled),
             ModEvent::SettingsChanged { .. } => {
                 if let Some(config) = self.config() {
                     controller.apply_config(config);
                 }
             }
             _ => {}
+        }
+    }
+
+    // the manager sends no `SettingsChanged` to the mod that saves a value, so core is told after a good save
+    fn biome_key(&mut self, action: BiomeKeyAction, controller: &mut LevelsController) {
+        match action {
+            BiomeKeyAction::Turn(is_on) => match self.link.set_setting(Self::HIGHLIGHT_PATH, &is_on.into()) {
+                Ok(()) => controller.biome_saved(is_on),
+                Err(error) => curia::warn!("biome highlight not saved", { error: error.to_string() }),
+            },
+            BiomeKeyAction::Refuse => {
+                curia::info!("biome highlight key refused: no target biome");
+                self.is_refused = true;
+            }
         }
     }
 
@@ -262,6 +293,7 @@ impl ManagerSession {
             Self::SPHERE_CLEAR_ACTION => Some(ManagerSignal::SphereClearPressed),
             Self::INFO_ACTION => Some(ManagerSignal::InfoPressed),
             Self::MOBS_ACTION => Some(ManagerSignal::MobsPressed),
+            Self::BIOME_ACTION => Some(ManagerSignal::BiomePressed),
             _ => None,
         }
     }
