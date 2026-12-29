@@ -3,7 +3,7 @@ use levels_core::services::LevelsController;
 use levels_core::structs::biome::BiomeKeyAction;
 use levels_core::structs::draw::ColorQuad;
 use levels_core::structs::frame::FrameStatus;
-use levels_core::structs::info::{InfoNames, InfoSample, InfoTarget};
+use levels_core::structs::info::{InfoMode, InfoNames, InfoSample, InfoTarget};
 use levels_core::structs::light::SurfaceSample;
 use levels_core::structs::manager::ManagerSignal;
 use levels_core::structs::mobs::MobMode;
@@ -890,4 +890,48 @@ fn the_biome_key_is_ignored_with_no_world_or_an_open_menu() {
 
     controller.frame(FrameStatus { menu_open: true, ..Frames::in_world(1) });
     assert_eq!(BiomeFixture::press(&mut controller), None);
+}
+
+#[test]
+fn a_sphere_can_be_removed_only_in_its_own_dimension() {
+    let mut controller = Fixture::controller();
+    controller.frame(Frames::in_world(0));
+    assert!(!controller.is_available(ManagerSignal::SphereRemovePressed));
+    controller.signal(ManagerSignal::SphereDropPressed);
+    assert!(controller.is_available(ManagerSignal::SphereRemovePressed));
+
+    controller.frame(FrameStatus { dimension: 1, ..Frames::in_world(1) });
+
+    assert!(!controller.is_available(ManagerSignal::SphereRemovePressed));
+    assert!(controller.is_available(ManagerSignal::SphereClearPressed));
+}
+
+#[test]
+fn a_menu_stops_the_world_keys_but_not_the_panel_and_the_markers() {
+    let mut controller = Fixture::controller();
+    assert!(!controller.is_available(ManagerSignal::InfoPressed));
+    controller.frame(FrameStatus { menu_open: true, ..Frames::in_world(0) });
+
+    assert!(!controller.is_available(ManagerSignal::TogglePressed));
+    assert!(!controller.is_available(ManagerSignal::BordersPressed));
+    assert!(!controller.is_available(ManagerSignal::SphereDropPressed));
+    assert!(controller.is_available(ManagerSignal::InfoPressed));
+    assert!(controller.is_available(ManagerSignal::MobsPressed));
+}
+
+#[test]
+fn a_second_deck_press_releases_the_info_key_in_hold_mode_only() {
+    for (mode, second) in
+        [(InfoMode::Toggle, ManagerSignal::InfoPressed), (InfoMode::Hold, ManagerSignal::InfoReleased)]
+    {
+        let mut config = LevelsConfig::default();
+        config.info.mode = mode;
+        let mut controller = LevelsController::new(config);
+        controller.frame(Frames::in_world(0));
+        assert_eq!(controller.deck_signal(ManagerSignal::InfoPressed), ManagerSignal::InfoPressed);
+        controller.signal(ManagerSignal::InfoPressed);
+
+        assert_eq!(controller.deck_signal(ManagerSignal::InfoPressed), second);
+        assert_eq!(controller.deck_signal(ManagerSignal::MobsPressed), ManagerSignal::MobsPressed);
+    }
 }

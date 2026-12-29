@@ -2,7 +2,7 @@ use std::sync::{Arc, Mutex};
 
 use alaydriem_levels::services::{LevelsLog, LevelsRuntime, ManagerSession, MobFrameHandler};
 use alaydriem_levels::types::{LinkStage, MobShare};
-use amm_client::test_support::FakeTable;
+use amm_client::test_support::{FakeControlsTable, FakeTable};
 use amm_core::structs::event::{KeybindPhase, ModEvent};
 use amml_api::testing::{FakeClient, FakeGame};
 use levels_core::structs::mobs::MobMode;
@@ -22,6 +22,15 @@ pub struct RuntimeRig {
 impl RuntimeRig {
     // `config` is the text of the manager's config.hcl
     pub fn new(config: &str) -> Self {
+        Self::build(config, false)
+    }
+
+    // `new` with a manager that has the controls table
+    pub fn with_controls(config: &str) -> Self {
+        Self::build(config, true)
+    }
+
+    fn build(config: &str, controls: bool) -> Self {
         let game = FakeTable::game();
         for area in LevelsRig::AREAS {
             game.offer_area(area);
@@ -29,6 +38,9 @@ impl RuntimeRig {
         FakeTable::provide(&game.ctx()).unwrap();
         FakeTable::set_config(config);
         let ctx = FakeTable::ctx_of(&game, ManagerSession::DESCRIPTOR);
+        if controls {
+            FakeControlsTable::provide(&ctx).unwrap();
+        }
         let share = MobShare::new_shared();
         let runtime = Arc::new(LevelsRuntime::new(LevelsLog::new(ctx.log()), ctx, Arc::clone(&share)));
         runtime.attach(ManagerSession::start(&ctx, MobFrameHandler::new(Arc::clone(&share))).unwrap());

@@ -138,12 +138,20 @@ impl WorldMarkers {
         self.planner.set_vibrant(vibrant);
     }
 
+    pub fn border_mode(&self) -> BorderMode {
+        self.planner.mode()
+    }
+
     pub fn marker_count(&self) -> usize {
         self.registry.len()
     }
 
+    pub fn has_marker_in(&self, dimension: i32) -> bool {
+        self.registry.has_in(dimension)
+    }
+
     pub fn is_active(&self) -> bool {
-        self.planner.mode() != BorderMode::Off || !self.registry.is_empty()
+        self.border_mode() != BorderMode::Off || !self.registry.is_empty()
     }
 
     pub fn resident_bytes(&self) -> u64 {
@@ -153,7 +161,8 @@ impl WorldMarkers {
         self.planner.resident_bytes() + self.registry.resident_bytes() + (shells + instances) as u64
     }
 
-    fn accepts_input(status: Option<FrameStatus>) -> bool {
+    // whether the border and sphere keys act on this status: a world is loaded and no menu is open
+    pub fn accepts_input(status: Option<FrameStatus>) -> bool {
         status.is_some_and(|s| s.in_world && !s.menu_open)
     }
 
